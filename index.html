@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planiq — calendrier gratuit, privé et hors-ligne (iPhone, Android, Web)</title>
+<meta name="description" content="Planiq : le calendrier gratuit qui marque tes journées entières — vacances, examens, congés, jours fériés. Sans compte, 100 % privé, hors-ligne. iPhone, Android et Web.">
+<link rel="canonical" href="https://planiq001.github.io/">
+<!-- Vérification Google Search Console : colle ici la balise fournie par Google
+<meta name="google-site-verification" content="CODE_FOURNI_PAR_GOOGLE"> -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://planiq001.github.io/">
+<meta property="og:title" content="Planiq — calendrier gratuit, privé et hors-ligne">
+<meta property="og:description" content="Marque tes journées entières : vacances, examens, congés, fériés. Sans compte, hors-ligne, gratuit.">
+<meta property="og:image" content="https://planiq001.github.io/app/icon-512.png">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f5f5f7">
+<link rel="icon" href="app/icon-192.png">
+<link rel="apple-touch-icon" href="app/icon-192.png">
+<style>
+  :root{
+    --bg:#f5f5f7; --panel:#ffffff; --line:#e3e3e8; --txt:#1d1d1f; --muted:#6e6e73;
+    --accent:#f59e0b; --on-accent:#422006; --ink:#b45309;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased; letter-spacing:-.01em; line-height:1.55;
+  }
+  a{ color:var(--ink); text-decoration:none; }
+  .wrap{ max-width:1020px; margin:0 auto; padding:0 22px; }
+
+  /* ---- barre ---- */
+  header.bar{
+    position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.72); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%);
+  }
+  .bar-in{ display:flex; align-items:center; gap:10px; height:56px; }
+  .logo{ width:30px; height:30px; }
+  .brand{ font-weight:700; font-size:17px; }
+  .bar-in nav{ margin-left:auto; display:flex; gap:22px; align-items:center; }
+  .bar-in nav a{ color:var(--muted); font-size:14px; font-weight:500; }
+  .btn{
+    display:inline-block; background:var(--accent); color:var(--on-accent);
+    font-weight:600; padding:10px 20px; border-radius:12px; font-size:15px;
+    transition:transform .12s;
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn.ghost{ background:var(--panel); color:var(--txt); border:1px solid var(--line); }
+
+  /* ---- héros ---- */
+  .hero{ padding:72px 0 46px; display:grid; grid-template-columns:1.05fr .95fr; gap:44px; align-items:center; }
+  h1{ font-size:clamp(30px,5vw,46px); font-weight:700; letter-spacing:-.03em; line-height:1.12; }
+  h1 em{ font-style:normal; color:var(--ink); }
+  .hero p{ margin:18px 0 26px; font-size:18px; color:var(--muted); max-width:46ch; }
+  .cta{ display:flex; gap:12px; flex-wrap:wrap; }
+  .hero-note{ margin-top:14px; font-size:13px; color:var(--muted); }
+
+  /* ---- maquette calendrier ---- */
+  .mock{
+    background:var(--panel); border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.10); padding:16px; max-width:420px; justify-self:center; width:100%;
+  }
+  .mock .m-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .mock .m-title{ font-weight:700; font-size:16px; }
+  .mock .m-plus{ width:30px; height:30px; border-radius:50%; background:var(--accent); color:var(--on-accent);
+    display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .mock .m-wd{ display:grid; grid-template-columns:repeat(7,1fr); font-size:9px; color:var(--muted);
+    font-weight:600; text-align:center; text-transform:uppercase; margin-bottom:4px; }
+  .mock .m-wd i, .mock .m-bar{ font-style:normal; }
+  .mock .m-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--line);
+    border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .mock .m-c{ background:#fff; aspect-ratio:.82; font-size:10px; font-weight:500; padding:3px; position:relative; }
+  .mock .m-c span{ position:absolute; top:3px; right:4px; }
+  .mock .m-c.dim span{ color:#b6b6bb; }
+  .m-c.today span{ background:var(--accent); color:var(--on-accent); border-radius:50%;
+    width:16px; height:16px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .m-c.vac{ background:rgba(31,180,107,.5); }
+  .m-c.exam{ background:repeating-linear-gradient(45deg, rgba(226,59,90,.6) 0 4px, #fff 4px 10px); }
+  .m-c.grey{ background:rgba(150,162,188,.42); }
+  .m-bar{ position:absolute; left:2px; right:2px; height:8px; border-radius:3px; }
+
+  /* ---- sections ---- */
+  section{ padding:58px 0; }
+  section.alt{ background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  h2{ font-size:clamp(24px,3.6vw,32px); font-weight:700; letter-spacing:-.02em; text-align:center; }
+  .sub{ text-align:center; color:var(--muted); margin:10px auto 38px; max-width:56ch; }
+
+  .cards3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  section.alt .card{ background:var(--bg); }
+  .card h3{ font-size:17px; font-weight:600; margin:10px 0 6px; }
+  .card p{ font-size:14px; color:var(--muted); }
+  .cic{ width:38px; height:38px; border-radius:11px; background:rgba(245,158,11,.15); color:var(--ink);
+    display:flex; align-items:center; justify-content:center; }
+  .cic svg{ width:20px; height:20px; }
+
+  .feats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px 26px; max-width:880px; margin:0 auto; }
+  .feat{ display:flex; gap:10px; align-items:flex-start; padding:10px 0; }
+  .feat svg{ width:18px; height:18px; color:var(--ink); flex:0 0 auto; margin-top:3px; }
+  .feat b{ font-weight:600; font-size:15px; display:block; }
+  .feat span{ font-size:13.5px; color:var(--muted); }
+
+  .steps{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; counter-reset:step; }
+  .step{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; counter-increment:step; }
+  .step::before{ content:counter(step); display:flex; width:30px; height:30px; border-radius:50%;
+    background:var(--accent); color:var(--on-accent); font-weight:700; align-items:center; justify-content:center; margin-bottom:12px; }
+  .step b{ display:block; font-size:16px; font-weight:600; margin-bottom:4px; }
+  .step p{ font-size:14px; color:var(--muted); }
+
+  details{ background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:16px 20px; margin-bottom:10px; max-width:760px; margin-left:auto; margin-right:auto; }
+  summary{ font-weight:600; font-size:15.5px; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  summary::after{ content:"+"; font-size:20px; color:var(--muted); }
+  details[open] summary::after{ content:"–"; }
+  details p{ margin-top:10px; font-size:14.5px; color:var(--muted); }
+
+  footer{ padding:36px 0 46px; text-align:center; color:var(--muted); font-size:13.5px; }
+  footer .flinks{ margin-bottom:8px; display:flex; gap:18px; justify-content:center; flex-wrap:wrap; }
+
+  @media (max-width:760px){
+    .hero{ grid-template-columns:1fr; padding-top:44px; text-align:center; }
+    .hero p{ margin-left:auto; margin-right:auto; }
+    .cta{ justify-content:center; }
+    .bar-in nav a.navlink{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="4" y="4" width="56" height="56" rx="14" fill="#f59e0b"/>
+      <rect x="14" y="18" width="36" height="34" rx="6" fill="#fff"/>
+      <rect x="14" y="18" width="36" height="9" rx="4.5" fill="#422006"/>
+      <rect x="18" y="32" width="13" height="5" rx="2.5" fill="#3a7bd5"/>
+      <rect x="34" y="32" width="12" height="5" rx="2.5" fill="#1fb46b"/>
+      <rect x="18" y="41" width="19" height="5" rx="2.5" fill="#e23b5a"/>
+    </svg>
+    <span class="brand">Planiq</span>
+    <nav>
+      <a class="navlink" href="#fonctions">Fonctions</a>
+      <a class="navlink" href="#installer">Installer</a>
+      <a class="navlink" href="#faq">FAQ</a>
+      <a class="btn" href="app/">Ouvrir l'app</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Ton année entière,<br>claire <em>d'un seul coup d'œil</em>.</h1>
+      <p>Planiq est un calendrier gratuit qui fait ce que les autres oublient :
+      marquer tes <strong>journées entières</strong> — vacances, examens, congés, jours fériés —
+      en couleur, sur des vues Jour, Semaine, Mois, Année et Agenda.</p>
+      <div class="cta">
+        <a class="btn" href="app/">Ouvrir l'app gratuitement</a>
+        <a class="btn ghost" href="#installer">Installer sur mon téléphone</a>
+      </div>
+      <p class="hero-note">Sans compte · sans publicité · données 100 % sur ton appareil · fonctionne hors-ligne</p>
+    </div>
+
+    <div class="mock" role="img" aria-label="Aperçu du calendrier Planiq : jours de vacances en vert, examens hachurés en rouge, jour férié grisé, aujourd'hui en ambre.">
+      <div class="m-top">
+        <span class="m-title">Juin 2026</span>
+        <span class="m-plus">+</span>
+      </div>
+      <div class="m-wd"><i>Lun</i><i>Mar</i><i>Mer</i><i>Jeu</i><i>Ven</i><i>Sam</i><i>Dim</i></div>
+      <div class="m-grid">
+        <div class="m-c"><span>1</span></div><div class="m-c"><span>2</span></div><div class="m-c"><span>3</span></div><div class="m-c"><span>4</span></div><div class="m-c"><span>5</span></div><div class="m-c"><span>6</span></div><div class="m-c"><span>7</span></div>
+        <div class="m-c"><span>8</span></div><div class="m-c"><span>9</span><i class="m-bar" style="background:#3a7bd5;bottom:6px"></i></div><div class="m-c vac"><span>10</span></div><div class="m-c vac"><span>11</span></div><div class="m-c vac"><span>12</span></div><div class="m-c"><span>13</span></div><div class="m-c"><span>14</span></div>
+        <div class="m-c"><span>15</span></div><div class="m-c"><span>16</span></div><div class="m-c grey"><span>17</span></div><div class="m-c"><span>18</span><i class="m-bar" style="background:#1fb46b;bottom:6px"></i><i class="m-bar" style="background:#ff8c42;bottom:16px"></i></div><div class="m-c today"><span>19</span></div><div class="m-c"><span>20</span></div><div class="m-c"><span>21</span></div>
+        <div class="m-c"><span>22</span></div><div class="m-c"><span>23</span></div><div class="m-c exam"><span>24</span></div><div class="m-c exam"><span>25</span></div><div class="m-c"><span>26</span></div><div class="m-c"><span>27</span></div><div class="m-c"><span>28</span></div>
+        <div class="m-c"><span>29</span></div><div class="m-c"><span>30</span></div><div class="m-c dim"><span>1</span></div><div class="m-c dim"><span>2</span></div><div class="m-c dim"><span>3</span></div><div class="m-c dim"><span>4</span></div><div class="m-c dim"><span>5</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="alt" id="difference">
+    <div class="wrap">
+      <h2>Ce qui le rend différent</h2>
+      <p class="sub">Un agenda note tes rendez-vous. Planiq colore tes périodes.</p>
+      <div class="cards3">
+        <div class="card">
+          <div class="cic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.7 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5.3 5-9z"/></svg></div>
+          <h3>Marque des journées entières</h3>
+          <p>Grise, hachure ou colore un jour complet avec un intitulé : Vacances, Examen, Congé, Indispo… visibles jusqu'en vue Année.</p>
+        </div>
+        <div class="card">
+          <div class="cic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13"/><circle cx="3.5" cy="5" r="1.6"/><circle cx="3.5" cy="12" r="1.6"/><circle cx="3.5" cy="19" r="1.6"/></svg></div>
+          <h3>Tes raccourcis, tes couleurs</h3>
+          <p>Crée tes propres raccourcis de marquage et tes catégories de tâches. Sélectionne plusieurs jours d'un seul glissement.</p>
+        </div>
+        <div class="card">
+          <div class="cic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>
+          <h3>De l'heure à l'année</h3>
+          <p>Cinq vues — Jour, Semaine, Mois, Année, Agenda — de 1990 à 2100, avec les jours fériés belges ou français calculés automatiquement.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fonctions">
+    <div class="wrap">
+      <h2>Tout ce qu'il sait faire</h2>
+      <p class="sub">Simple en surface, complet en dessous.</p>
+      <div class="feats">
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Tâches répétées</b><span>chaque jour, semaine, mois ou année, avec date de fin</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Rappels</b><span>notification 10 min, 1 h ou 1 jour avant</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Glisser-déposer</b><span>déplace une tâche de jour ou d'heure en la faisant glisser</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Recherche instantanée</b><span>retrouve une tâche et saute à sa date</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Jours fériés automatiques</b><span>Belgique ou France, Pâques compris</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Export / Import</b><span>sauvegarde toutes tes données dans un fichier</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Semaine française ou anglaise</b><span>début lundi ou dimanche, au choix</span></div></div>
+        <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 13l4 4 10-12"/></svg><div><b>Taille des cases réglable</b><span>trois niveaux de lisibilité, mémorisés</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="installer">
+    <div class="wrap">
+      <h2>L'installer sur ton téléphone</h2>
+      <p class="sub">Pas de store, pas de compte : c'est une application web installable (PWA).</p>
+      <div class="steps">
+        <div class="step"><b>Ouvre l'app</b><p>Sur ton téléphone, ouvre <a href="app/">cette page d'application</a> dans Safari (iPhone) ou Chrome (Android).</p></div>
+        <div class="step"><b>Ajoute-la à l'écran d'accueil</b><p>iPhone : Partager → « Sur l'écran d'accueil ». Android : menu ⋮ → « Installer l'application ».</p></div>
+        <div class="step"><b>C'est tout</b><p>L'app s'ouvre en plein écran avec son icône, fonctionne hors-ligne et garde tes données sur l'appareil.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions fréquentes</h2>
+      <p class="sub">Tout ce qu'on nous demande avant d'appuyer sur « Ouvrir l'app ».</p>
+      <details>
+        <summary>Planiq est-il vraiment gratuit ?</summary>
+        <p>Oui, entièrement gratuit : pas de compte, pas d'abonnement, pas de publicité, pas de version « premium ».</p>
+      </details>
+      <details>
+        <summary>Où sont stockées mes données ?</summary>
+        <p>Uniquement sur ton appareil, dans le stockage local de ton navigateur. Rien n'est envoyé sur un serveur, il n'y a ni compte ni suivi. Tu peux exporter toutes tes données dans un fichier et les réimporter ailleurs.</p>
+      </details>
+      <details>
+        <summary>Fonctionne-t-il sans connexion internet ?</summary>
+        <p>Oui. Une fois installé sur l'écran d'accueil, le calendrier se charge et fonctionne hors-ligne, puis se met à jour automatiquement quand tu retrouves du réseau.</p>
+      </details>
+      <details>
+        <summary>Comment l'installer sur iPhone ou Android ?</summary>
+        <p>Ouvre l'application dans Safari (iPhone) ou Chrome (Android), puis « Sur l'écran d'accueil » (iPhone) ou « Installer l'application » (Android). Elle apparaît comme une vraie app, en plein écran.</p>
+      </details>
+      <details>
+        <summary>Quelles années et quelles vues sont disponibles ?</summary>
+        <p>Le calendrier couvre les années 1990 à 2100, avec cinq vues : Jour, Semaine, Mois, Année et Agenda (liste chronologique). Les jours fériés de Belgique ou de France peuvent s'afficher automatiquement.</p>
+      </details>
+      <div style="text-align:center; margin-top:26px">
+        <a class="btn" href="app/">Ouvrir Planiq</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="flinks">
+      <a href="app/">Ouvrir l'app</a>
+      <a href="#fonctions">Fonctionnalités</a>
+      <a href="#installer">Installation</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <p>Planiq — calendrier et planning personnel, gratuit et respectueux de ta vie privée.</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Planiq",
+  "operatingSystem": "iOS, Android, Web",
+  "applicationCategory": "ProductivityApplication",
+  "description": "Calendrier et planning personnel gratuit : marquage de journées entières (vacances, examens, congés), tâches colorées et répétées, rappels, 5 vues (jour, semaine, mois, année, agenda), jours fériés automatiques. Sans compte, hors-ligne, données 100 % locales.",
+  "inLanguage": "fr",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Planiq est-il vraiment gratuit ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui, entièrement gratuit : pas de compte, pas d'abonnement, pas de publicité, pas de version premium." } },
+    { "@type": "Question", "name": "Où sont stockées mes données ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Uniquement sur votre appareil, dans le stockage local du navigateur. Rien n'est envoyé sur un serveur ; export et import des données dans un fichier sont possibles." } },
+    { "@type": "Question", "name": "Fonctionne-t-il sans connexion internet ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Oui. Une fois installé sur l'écran d'accueil, le calendrier fonctionne hors-ligne et se met à jour au retour du réseau." } },
+    { "@type": "Question", "name": "Comment l'installer sur iPhone ou Android ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Ouvrez l'application dans Safari (iPhone) ou Chrome (Android), puis « Sur l'écran d'accueil » ou « Installer l'application »." } },
+    { "@type": "Question", "name": "Quelles années et quelles vues sont disponibles ?",
+      "acceptedAnswer": { "@type": "Answer", "text": "De 1990 à 2100, avec cinq vues : Jour, Semaine, Mois, Année et Agenda. Jours fériés de Belgique ou de France affichables automatiquement." } }
+  ]
+}
+</script>
+</body>
+</html>
