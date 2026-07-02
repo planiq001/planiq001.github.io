@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Planiq">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Planiq</title>
+<style>
+  :root{
+    --bg1:#ffffff; --bg2:#f5f5f7;
+    --panel:#ffffff; --panel2:#f0f0f3;
+    --line:#e3e3e8; --txt:#1d1d1f; --muted:#86868b;
+    --frame:#1d1d1f; --accent:#f59e0b; --on-accent:#422006; --accent-ink:#b45309; --today:#f59e0b;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.06);
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bot:env(safe-area-inset-bottom,0px);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; }
+  body{
+    background:var(--bg2);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    color:var(--txt); overflow:hidden;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    letter-spacing:-.01em; font-variant-numeric:tabular-nums;
+    display:flex; flex-direction:column; height:100vh; height:100dvh;
+  }
+  svg{ display:block; }
+
+  /* ---------- Barre supérieure ---------- */
+  header{
+    padding:calc(var(--safe-top) + 8px) 12px 8px;
+    display:flex; flex-direction:column; gap:8px;
+    border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.72); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%);
+    flex:0 0 auto;
+  }
+  .topline{ display:flex; align-items:center; gap:10px; }
+  .title{ font-size:clamp(19px,5vw,24px); font-weight:600; letter-spacing:-.02em; color:var(--frame);
+    display:flex; align-items:center; gap:8px;
+    cursor:pointer; user-select:none; flex:1; min-width:0; }
+  .title small{ font-size:13px; color:var(--muted); font-weight:normal; }
+  .nav-btns{ display:flex; gap:6px; }
+  button{ font-family:inherit; }
+  .ico{
+    width:38px; height:38px; border-radius:11px; border:1px solid var(--line);
+    background:var(--panel); color:var(--txt); font-size:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition:.12s;
+  }
+  .ico:active{ transform:scale(.92); background:var(--panel2); }
+  .ico.active{ background:var(--accent); border-color:transparent; color:var(--on-accent); }
+  .ico svg{ width:20px; height:20px; }
+  .title .logo{ color:var(--accent-ink); display:flex; align-items:center; }
+  .title .logo svg{ width:22px; height:22px; }
+  .mark-bar{ display:none; align-items:center; gap:8px; border-radius:10px;
+    background:var(--accent); color:var(--on-accent); font-size:13px; font-weight:bold; padding:7px 8px 7px 12px; }
+  .mark-bar.show{ display:flex; }
+  .mark-bar #markBarTxt{ flex:1; min-width:0; }
+  .mark-bar button{ border:none; border-radius:8px; padding:7px 12px; font-weight:bold; cursor:pointer; font-size:13px; }
+  #markApply{ background:#fff; color:var(--accent-ink); }
+  #markApply:disabled{ opacity:.45; cursor:default; }
+  #markCancelSel{ background:rgba(255,255,255,.3); color:var(--on-accent); }
+  .today-btn{
+    padding:0 14px; height:38px; border-radius:11px; border:1px solid var(--line);
+    background:var(--panel); color:var(--txt); font-size:13px; cursor:pointer; white-space:nowrap;
+  }
+  .today-btn:active{ background:var(--panel2); }
+
+  .bottomline{ display:flex; gap:8px; align-items:center; }
+  .views{ display:flex; background:#e9e9ec; border-radius:9px; padding:2px; gap:2px; flex:1; }
+  .views button{
+    flex:1; border:none; background:transparent; color:var(--txt);
+    padding:7px 0; border-radius:7px; font-size:11px; cursor:pointer; transition:.15s; font-weight:600;
+  }
+  .views button.active{ background:#fff; color:var(--txt); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04); }
+  .zoom{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:2px; gap:2px; flex:0 0 auto; }
+  .zoom button{ width:30px; height:34px; border:none; background:transparent; color:var(--txt);
+    font-size:19px; font-weight:bold; cursor:pointer; border-radius:8px; line-height:1; }
+  .zoom button:active{ background:var(--panel2); }
+  .zoom button:disabled{ opacity:.3; cursor:default; }
+
+  /* ---------- Zone calendrier ---------- */
+  main{ flex:1 1 auto; overflow:hidden; position:relative; }
+  .view{ position:absolute; inset:0; display:none; flex-direction:column; }
+  .view.show{ display:flex; }
+
+  /* MOIS */
+  .weekdays{ display:grid; grid-template-columns:repeat(7,1fr); flex:0 0 auto;
+    padding:6px 6px 2px; }
+  .weekdays span{ text-align:center; font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .month-grid{ flex:1 1 auto; display:grid; grid-template-columns:repeat(7,1fr);
+    grid-auto-rows:1fr; gap:1px; padding:0; background:var(--line); overflow:hidden; border-top:1px solid var(--line); }
+  .month-grid.selecting{ touch-action:none; }
+  .month-grid.selecting .cell{ cursor:crosshair; }
+  .cell{
+    background:var(--panel); border:none; border-radius:0; padding:4px 5px; cursor:pointer;
+    display:flex; flex-direction:column; gap:2px; overflow:hidden;
+    min-height:0; user-select:none; -webkit-user-select:none;
+  }
+  .cell:active{ background:var(--panel2); }
+  .cell.other{ background:#fafafc; }
+  .cell.other .dnum{ color:var(--muted); }
+  .cell.sel-day{ box-shadow:inset 0 0 0 2px var(--accent); background:rgba(245,158,11,.13); }
+  .cell .dnum{ font-size:13px; font-weight:500; color:var(--txt); align-self:flex-end;
+    min-width:23px; height:23px; display:flex; align-items:center; justify-content:center; line-height:1; }
+  .cell.today .dnum{ background:var(--today); color:var(--on-accent); border-radius:50%; font-weight:600; }
+  .ev-dot{
+    font-size:10px; line-height:1.3; padding:1.5px 5px; border-radius:5px; color:#fff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600;
+  }
+  .more{ font-size:9px; color:var(--muted); padding-left:3px; }
+
+  /* JOUR + SEMAINE (grille horaire) */
+  .timewrap{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .week-head{ display:grid; flex:0 0 auto; border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.8); backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%);
+    position:sticky; top:0; z-index:3; }
+  .wh-day{ text-align:center; padding:6px 0; cursor:pointer; border-left:1px solid var(--line); }
+  .wh-day .wd{ font-size:10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  .wh-day .wn{ font-size:16px; font-weight:bold; margin-top:2px;
+    width:28px; height:28px; line-height:28px; border-radius:50%; display:inline-block; }
+  .wh-day.today .wn{ background:var(--today); color:var(--on-accent); }
+  .grid{ display:grid; position:relative; }
+  .hour-row{ height:var(--hh,52px); border-top:1px solid var(--line); position:relative; }
+  .hour-label{ position:absolute; left:0; top:-7px; width:46px; text-align:right; padding-right:6px;
+    font-size:10px; color:var(--muted); }
+  .daycol{ position:relative; cursor:pointer; border-left:1px solid var(--line); }
+  .nowline{ position:absolute; left:0; right:0; height:1.5px; background:var(--today); z-index:5; pointer-events:none; }
+  .nowline::before{ content:""; position:absolute; left:-4px; top:-3.5px; width:9px; height:9px;
+    border-radius:50%; background:var(--today); }
+  .ev-block{
+    position:absolute; left:2px; right:2px; border-radius:8px; padding:4px 7px; color:#fff;
+    font-size:11px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.16); cursor:pointer;
+    z-index:4;
+  }
+  .ev-block b{ display:block; font-size:11px; line-height:1.2; }
+  .ev-block span{ font-size:10px; opacity:.9; }
+  .allday-row{ display:grid; border-bottom:1px solid var(--line); flex:0 0 auto;
+    background:rgba(0,0,0,.02); }
+  .allday-cell{ padding:2px; border-left:1px solid var(--line); min-height:22px;
+    display:flex; flex-direction:column; gap:2px; cursor:pointer; }
+  .allday-lbl{ font-size:9px; color:var(--muted); display:flex; align-items:center; padding-left:6px; }
+
+  /* ---------- Bouton + flottant ---------- */
+  .fab{
+    position:absolute; right:18px; bottom:calc(18px + var(--safe-bot)); z-index:20;
+    width:56px; height:56px; border-radius:50%; border:none; cursor:pointer;
+    background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.22); transition:transform .12s;
+  }
+  .fab svg{ width:26px; height:26px; }
+  .fab:active{ transform:scale(.92); }
+
+  /* ---------- Modale ---------- */
+  .overlay{ position:fixed; inset:0; background:rgba(20,25,35,.4); backdrop-filter:blur(3px);
+    z-index:50; display:none; align-items:flex-end; justify-content:center; }
+  .overlay.show{ display:flex; animation:fade .2s; }
+  @keyframes fade{ from{opacity:0} to{opacity:1} }
+  .sheet{
+    background:#ffffff; width:min(540px,100%); border-radius:18px 18px 0 0;
+    padding:16px 18px calc(18px + var(--safe-bot)); border-top:1px solid var(--line);
+    box-shadow:0 -10px 50px rgba(0,0,0,.18);
+    max-height:92vh; overflow-y:auto; animation:slideup .28s cubic-bezier(.32,.72,0,1);
+  }
+  @media(min-width:560px){ .overlay{ align-items:center; } .sheet{ border-radius:18px; box-shadow:0 24px 70px rgba(0,0,0,.28); } }
+  @keyframes slideup{ from{transform:translateY(60px)} to{transform:translateY(0)} }
+  .sheet h2{ margin:4px 0 14px; font-size:18px; display:flex; align-items:center; gap:8px; }
+  .field{ margin-bottom:13px; }
+  .field label{ display:block; font-size:12px; color:var(--muted); margin-bottom:5px; font-weight:bold; }
+  .field input[type=text], .field input[type=date], .field input[type=time], .field textarea, .field select{
+    width:100%; padding:11px 12px; border-radius:11px; border:1px solid var(--line);
+    background:var(--panel); color:var(--txt); font-size:15px; font-family:inherit;
+  }
+  .field textarea{ resize:vertical; min-height:54px; }
+  .row2{ display:flex; gap:10px; }
+  .row2 .field{ flex:1; }
+  .switch-row{ display:flex; align-items:center; justify-content:space-between; }
+  .switch{ position:relative; width:48px; height:28px; }
+  .switch input{ display:none; }
+  .slider{ position:absolute; inset:0; background:var(--panel2); border-radius:20px; transition:.2s; cursor:pointer; border:1px solid var(--line); }
+  .slider::before{ content:""; position:absolute; width:22px; height:22px; left:2px; top:2px;
+    background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + .slider{ background:#34c759; border-color:#34c759; }
+  .switch input:checked + .slider::before{ transform:translateX(20px); }
+  .colors{ display:flex; flex-wrap:wrap; gap:10px; }
+  .swatch{ width:38px; height:38px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:.12s; position:relative; }
+  .swatch.sel{ border-color:#fff; transform:scale(1.08); }
+  .swatch.sel::after{ content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:bold; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+  .actions{ display:flex; gap:10px; margin-top:8px; }
+  .btn{ flex:1; padding:13px; border-radius:13px; border:none; font-size:15px; font-weight:bold; cursor:pointer; }
+  .btn-primary{ background:var(--accent); color:var(--on-accent); }
+  .btn-primary:active{ transform:scale(.97); }
+  .btn-ghost{ background:var(--panel); color:var(--txt); border:1px solid var(--line); }
+  .btn-del{ background:rgba(226,59,90,.10); color:#e23b5a; border:1px solid rgba(226,59,90,.3); flex:0 0 auto; padding:13px 16px; border-radius:13px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .btn-del svg{ width:18px; height:18px; }
+
+  /* sélecteur année/mois */
+  .picker-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .picker-grid button{ padding:12px 0; border-radius:11px; border:1px solid var(--line);
+    background:var(--panel); color:var(--txt); cursor:pointer; font-size:14px; }
+  .picker-grid button.cur{ background:var(--accent); color:var(--on-accent); border-color:transparent; font-weight:bold; }
+  .seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:3px; gap:2px; }
+  .seg button{ flex:1; border:none; background:transparent; color:var(--muted); padding:9px 0;
+    border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .seg button.on{ background:var(--accent); color:var(--on-accent); }
+  .seg small{ display:block; font-size:10px; font-weight:normal; opacity:.8; }
+  .year-strip{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .year-strip select{ flex:1; padding:11px; border-radius:11px; background:var(--panel);
+    color:var(--txt); border:1px solid var(--line); font-size:16px; font-family:inherit; text-align:center; }
+
+  /* ---------- Marquage de jour ---------- */
+  .mark-label{ font-size:9px; font-weight:bold; line-height:1.15; padding:0 3px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--txt); align-self:flex-start; }
+  .allday-cell .mark-label{ font-size:10px; }
+  .mark-presets{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+  .preset-chip{ padding:7px 12px; border-radius:20px; border:1px solid var(--line);
+    background:var(--panel); color:var(--txt); cursor:pointer; font-size:12px; font-weight:bold; }
+  .preset-chip:active{ background:var(--panel2); }
+  .mark-styles{ display:flex; gap:8px; }
+  .style-btn{ flex:1; display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:9px 4px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
+    color:var(--muted); cursor:pointer; font-size:11px; font-weight:bold; }
+  .style-btn.active{ background:var(--panel2); color:var(--txt); border-color:var(--accent); }
+  .style-prev{ width:30px; height:30px; border-radius:8px; border:1px solid var(--line);
+    background-color:var(--panel); }
+  .style-prev.grey{ background:rgba(150,162,188,.5); }
+  .style-prev.lines{ background-image:repeating-linear-gradient(45deg, var(--mc,#9aa6c0) 0 4px, transparent 4px 9px); }
+  .label-row{ display:flex; align-items:center; justify-content:space-between; }
+  .mini-link{ border:none; background:transparent; color:var(--accent-ink); font-size:12px;
+    font-weight:bold; cursor:pointer; padding:2px 4px; }
+  .preset-list{ display:flex; flex-direction:column; gap:8px; }
+  .preset-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:11px;
+    background:var(--panel); border:1px solid var(--line); }
+  .preset-row .pv{ width:26px; height:26px; border-radius:7px; flex:0 0 auto; border:1px solid var(--line);
+    background-color:var(--panel); }
+  .preset-row .pl{ flex:1; font-size:14px; font-weight:bold; }
+  .preset-row button{ border:none; background:transparent; color:var(--muted); font-size:16px;
+    cursor:pointer; padding:4px 7px; border-radius:8px; }
+  .preset-row button:active{ background:var(--panel2); }
+  .preset-row button svg{ width:18px; height:18px; }
+  .preset-empty{ color:var(--muted); font-size:13px; padding:4px 2px; }
+
+  /* ---------- Légende des raccourcis ---------- */
+  .legend{ flex:0 0 auto; display:none; gap:14px; align-items:center; overflow-x:auto;
+    padding:7px 76px 7px 10px; border-top:1px solid var(--line); background:rgba(255,255,255,.65); }
+  .legend-item{ display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
+    color:var(--txt); white-space:nowrap; border:none; background:transparent; cursor:pointer;
+    font-family:inherit; padding:4px 8px; border-radius:9px; flex:0 0 auto; }
+  .legend-item:active{ transform:scale(.95); }
+  .legend-item.off{ opacity:.42; }
+  .legend-check{ width:16px; height:16px; border-radius:5px; border:1.5px solid #c7c7cc;
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .legend-check.on{ background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .legend-check svg{ width:11px; height:11px; }
+  .legend-sw{ width:14px; height:14px; border-radius:4px; flex:0 0 auto;
+    border:1px solid var(--line); background-color:#fff; }
+
+  /* ---------- Vue Année ---------- */
+  .year-grid{ flex:1 1 auto; overflow-y:auto; padding:10px 8px calc(10px + var(--safe-bot));
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:12px; align-content:start; }
+  .ymonth{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .ymonth h3{ margin:0 0 7px; font-size:14px; font-weight:600; color:var(--today); cursor:pointer; text-align:center; }
+  .ymini{ display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+  .ymini .wl{ font-size:8px; color:var(--muted); text-align:center; font-weight:700; }
+  .yday{ font-size:9px; text-align:center; aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; cursor:pointer; position:relative; color:var(--txt); font-weight:600; }
+  .yday.today{ background:var(--today); color:var(--on-accent); font-weight:700; }
+  .yday.ev::after{ content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.75; }
+
+  /* ---------- Vue Agenda ---------- */
+  .agenda-list{ flex:1 1 auto; overflow-y:auto; padding:10px 12px calc(80px + var(--safe-bot)); }
+  .ag-day{ margin-bottom:16px; }
+  .ag-date{ font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;
+    padding:2px 2px 4px; display:flex; align-items:center; gap:8px; }
+  .ag-badge{ font-size:10px; font-weight:700; padding:2px 8px; border-radius:8px; text-transform:none; letter-spacing:0; }
+  .ag-item{ display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; margin-top:6px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .ag-item:active{ background:var(--panel2); }
+  .ag-item .dot{ width:10px; height:10px; border-radius:50%; flex:0 0 auto; }
+  .ag-item .t{ flex:1; min-width:0; font-size:14px; font-weight:500; color:var(--txt);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ag-item .hm{ font-size:12px; color:var(--muted); flex:0 0 auto; font-weight:500; }
+  .ag-rep{ font-size:12px; color:var(--muted); flex:0 0 auto; }
+
+  /* ---------- Recherche ---------- */
+  .search-results{ min-height:70px; max-height:52vh; overflow-y:auto; margin-bottom:8px; }
+
+  /* ---------- Gestion des catégories ---------- */
+  .cat-add{ display:flex; gap:8px; align-items:center; }
+  input[type=color]{ width:40px; height:40px; border:1px solid var(--line); border-radius:10px;
+    padding:2px; background:var(--panel); cursor:pointer; flex:0 0 auto; }
+  .preset-row input[type=text]{ flex:1; min-width:0; padding:9px 10px; border-radius:9px;
+    border:1px solid var(--line); font-size:14px; font-family:inherit; color:var(--txt); background:var(--panel); }
+
+  /* ---------- Glisser-déposer d'une tâche ---------- */
+  .cell.drop-target{ box-shadow:inset 0 0 0 2px var(--accent-ink); }
+  .ev-dot, .ev-block{ touch-action:none; }
+  #titleTxt{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .empty{ text-align:center; color:var(--muted); font-size:13px; padding:14px; }
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topline">
+    <div class="title" id="title" title="Choisir le mois / l'année"><span class="logo" id="logo"></span><span id="titleTxt">—</span></div>
+    <button class="ico" id="searchBtn" title="Rechercher" aria-label="Rechercher"></button>
+    <button class="today-btn" id="todayBtn">Aujourd'hui</button>
+    <div class="nav-btns">
+      <button class="ico" id="prevBtn" aria-label="Précédent"></button>
+      <button class="ico" id="nextBtn" aria-label="Suivant"></button>
+    </div>
+  </div>
+  <div class="bottomline">
+    <div class="views" id="views">
+      <button data-view="day">Jour</button>
+      <button data-view="week">Sem.</button>
+      <button data-view="month" class="active">Mois</button>
+      <button data-view="year">Année</button>
+      <button data-view="agenda">Agenda</button>
+    </div>
+    <button class="ico" id="markBtn" title="Marquer un jour" aria-label="Marquer un jour"></button>
+    <div class="zoom">
+      <button id="zoomOut" title="Réduire les cases">−</button>
+      <button id="zoomIn" title="Agrandir les cases">+</button>
+    </div>
+  </div>
+  <div class="mark-bar" id="markHint">
+    <span id="markBarTxt">Touchez les jours à marquer</span>
+    <button id="markApply" disabled>Marquer</button>
+    <button id="markCancelSel">Annuler</button>
+  </div>
+</header>
+
+<main>
+  <!-- MOIS -->
+  <section class="view show" id="view-month">
+    <div class="weekdays" id="weekdays"></div>
+    <div class="month-grid" id="monthGrid"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- ANNÉE -->
+  <section class="view" id="view-year">
+    <div class="year-grid" id="yearGrid"></div>
+    <div class="legend" id="legendYear"></div>
+  </section>
+
+  <!-- AGENDA (liste chronologique) -->
+  <section class="view" id="view-agenda">
+    <div class="agenda-list" id="agendaList"></div>
+    <div class="legend" id="legendAgenda"></div>
+  </section>
+
+  <!-- SEMAINE -->
+  <section class="view" id="view-week">
+    <div class="allday-row" id="weekAllday"></div>
+    <div class="week-head" id="weekHead"></div>
+    <div class="timewrap" id="weekScroll"><div class="grid" id="weekGrid"></div></div>
+    <div class="legend" id="legendWeek"></div>
+  </section>
+
+  <!-- JOUR -->
+  <section class="view" id="view-day">
+    <div class="allday-row" id="dayAllday"></div>
+    <div class="week-head" id="dayHead"></div>
+    <div class="timewrap" id="dayScroll"><div class="grid" id="dayGrid"></div></div>
+    <div class="legend" id="legendDay"></div>
+  </section>
+
+  <button class="fab" id="fab" aria-label="Nouvelle tâche"></button>
+</main>
+
+<!-- MODALE ÉVÉNEMENT -->
+<div class="overlay" id="overlay">
+  <div class="sheet" id="sheet">
+    <h2 id="sheetTitle">Nouvelle tâche</h2>
+    <div class="field">
+      <label>Titre</label>
+      <input type="text" id="fTitle" placeholder="Ex. Réunion, Sport, Cours…" autocomplete="off">
+    </div>
+    <div class="field switch-row">
+      <label style="margin:0">Journée entière</label>
+      <label class="switch"><input type="checkbox" id="fAllday"><span class="slider"></span></label>
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="fDate" min="1990-01-01" max="2100-12-31">
+    </div>
+    <div class="row2" id="timeRow">
+      <div class="field"><label>Début</label><input type="time" id="fStart"></div>
+      <div class="field"><label>Fin</label><input type="time" id="fEnd"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Répéter</label>
+        <select id="fRepeat">
+          <option value="none">Jamais</option>
+          <option value="daily">Chaque jour</option>
+          <option value="weekly">Chaque semaine</option>
+          <option value="monthly">Chaque mois</option>
+          <option value="yearly">Chaque année</option>
+        </select>
+      </div>
+      <div class="field"><label>Rappel</label>
+        <select id="fReminder">
+          <option value="-1">Aucun</option>
+          <option value="0">À l'heure</option>
+          <option value="10">10 min avant</option>
+          <option value="60">1 h avant</option>
+          <option value="1440">1 jour avant</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="repeatUntilField" style="display:none">
+      <label>Répéter jusqu'au (optionnel)</label>
+      <input type="date" id="fRepeatUntil" min="1990-01-01" max="2100-12-31">
+    </div>
+    <div class="field">
+      <label class="label-row">Couleur / catégorie <button type="button" class="mini-link" id="openCatMgr">Gérer</button></label>
+      <div class="colors" id="colors"></div>
+    </div>
+    <div class="field">
+      <label>Note (optionnel)</label>
+      <textarea id="fNote" placeholder="Détails…"></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn-del" id="delBtn" style="display:none" aria-label="Supprimer"></button>
+      <button class="btn btn-ghost" id="cancelBtn">Annuler</button>
+      <button class="btn btn-primary" id="saveBtn">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE SÉLECTEUR DATE -->
+<div class="overlay" id="pickerOverlay">
+  <div class="sheet">
+    <h2>Aller à…</h2>
+    <div class="year-strip">
+      <button class="ico" id="yearDown">‹</button>
+      <select id="yearSelect"></select>
+      <button class="ico" id="yearUp">›</button>
+    </div>
+    <div class="picker-grid" id="monthPicker"></div>
+    <div class="field">
+      <label>Début de semaine</label>
+      <div class="seg" id="weekStartSeg">
+        <button data-ws="1">Lundi <small>à la française</small></button>
+        <button data-ws="0">Dimanche <small>à l'anglaise</small></button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Jours fériés automatiques</label>
+      <div class="seg" id="holidaySeg">
+        <button data-hz="off">Off</button>
+        <button data-hz="BE">Belgique</button>
+        <button data-hz="FR">France</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Mes données</label>
+      <div class="row2">
+        <button class="btn btn-ghost" id="exportBtn" style="flex:1">Exporter…</button>
+        <button class="btn btn-ghost" id="importBtn" style="flex:1">Importer…</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="pickerClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE MARQUAGE DU JOUR -->
+<div class="overlay" id="markOverlay">
+  <div class="sheet">
+    <h2>Marquer le jour — <span id="markDateLbl"></span></h2>
+    <div class="field">
+      <label class="label-row">Raccourcis <button type="button" class="mini-link" id="openPresetMgr">Gérer</button></label>
+      <div class="mark-presets" id="markPresets"></div>
+    </div>
+    <div class="field">
+      <label>Style de la case</label>
+      <div class="mark-styles" id="markStyles"></div>
+    </div>
+    <div class="field" id="markColorField">
+      <label>Couleur</label>
+      <div class="colors" id="markColors"></div>
+    </div>
+    <div class="field">
+      <label>Intitulé (optionnel)</label>
+      <input type="text" id="markLabel" placeholder="Ex. Vacances, Congé, Examen…" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button class="btn-del" id="markClear">Effacer</button>
+      <button class="btn btn-ghost" id="markCancel">Annuler</button>
+      <button class="btn btn-primary" id="markSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE GESTION DES RACCOURCIS -->
+<div class="overlay" id="presetOverlay">
+  <div class="sheet">
+    <h2>Gérer les raccourcis</h2>
+    <div class="field">
+      <label>Mes raccourcis</label>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+    <div class="field">
+      <label id="pFormTitle">Ajouter un raccourci</label>
+      <input type="text" id="pLabel" placeholder="Intitulé (ex. Télétravail)" autocomplete="off">
+    </div>
+    <div class="field">
+      <div class="mark-styles" id="pStyles"></div>
+    </div>
+    <div class="field">
+      <div class="colors" id="pColors"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="pCancelEdit" style="display:none">Annuler l'édition</button>
+      <button class="btn btn-primary" id="pAdd">Ajouter</button>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn-del" id="pReset">Réinitialiser</button>
+      <button class="btn btn-ghost" id="presetClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE RECHERCHE -->
+<div class="overlay" id="searchOverlay">
+  <div class="sheet">
+    <h2>Rechercher</h2>
+    <div class="field">
+      <input type="text" id="searchInput" placeholder="Titre ou note d'une tâche…" autocomplete="off">
+    </div>
+    <div class="search-results" id="searchResults"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="searchClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE GESTION DES CATÉGORIES -->
+<div class="overlay" id="catOverlay">
+  <div class="sheet">
+    <h2>Gérer les catégories</h2>
+    <div class="field">
+      <label>Mes catégories</label>
+      <div class="preset-list" id="catList"></div>
+    </div>
+    <div class="field">
+      <label>Ajouter une catégorie</label>
+      <div class="cat-add">
+        <input type="color" id="cColor" value="#3a7bd5" aria-label="Couleur">
+        <input type="text" id="cName" placeholder="Nom (ex. Famille)" autocomplete="off"
+          style="flex:1;min-width:0;padding:11px 12px;border-radius:11px;border:1px solid var(--line);font-size:15px;font-family:inherit;color:var(--txt);background:var(--panel)">
+        <button class="btn btn-primary" id="cAdd" style="flex:0 0 auto;padding:11px 16px">Ajouter</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-del" id="cReset">Réinitialiser</button>
+      <button class="btn btn-ghost" id="catClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   PLANIQ — calendrier 1990 → 2100
+   Vues Jour / Semaine / Mois / Année / Agenda · tâches répétées · rappels ·
+   recherche · glisser-déposer · jours fériés auto · export/import.
+   Données stockées localement (localStorage). 100% hors-ligne.
+   ========================================================================= */
+
+const MIN_YEAR = 1990, MAX_YEAR = 2100;
+const MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+// jours indexés par getDay() (0=dimanche … 6=samedi) — permet les 2 ordres de semaine
+const WD_BY_GETDAY = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+const WL_BY_GETDAY = ["D","L","M","M","J","V","S"];
+const DEFAULT_PALETTE = [
+  {name:"Travail",   c:"#3a7bd5"},
+  {name:"Études",    c:"#8e5ee8"},
+  {name:"Sport",     c:"#1fb46b"},
+  {name:"Perso",     c:"#ff8c42"},
+  {name:"Santé",     c:"#ff5c7a"},
+  {name:"Loisir",    c:"#19c3d4"},
+  {name:"Important", c:"#e23b5a"},
+  {name:"Autre",     c:"#9aa6c0"}
+];
+let PALETTE = loadPalette();   // catégories personnalisables (nom + couleur)
+
+// Niveaux de taille des cases (vues Mois / Semaine-Jour / Année) — 3 visibilités
+const ZOOMS = [
+  { month:"1fr",   monthMax:3, hour:52, yearMin:155 },   // 0 Normal (défaut)
+  { month:"108px", monthMax:5, hour:74, yearMin:205 },   // 1 Grand
+  { month:"152px", monthMax:8, hour:98, yearMin:270 }    // 2 Très grand
+];
+
+// Jeu d'icônes (SVG trait, héritent de la couleur du texte) — remplacent les emojis
+const ICON = {
+  cal:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="3.2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>',
+  chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  chevR: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  plus:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  tag:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.7 5 6.4 5 9a5 5 0 0 1-10 0c0-2.6 2-5.3 5-9z"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17l-1 3z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M7 7l1 13h8l1-13"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-12"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>'
+};
+
+// Raccourcis de marquage de jour par défaut : intitulé -> style + couleur
+const DEFAULT_PRESETS = [
+  {label:"Vacances", style:"color", color:"#1fb46b"},
+  {label:"Congé",    style:"color", color:"#ff8c42"},
+  {label:"Examen",   style:"color", color:"#e23b5a"},
+  {label:"Férié",    style:"grey",  color:"#9aa6c0"},
+  {label:"Indispo",  style:"lines", color:"#9aa6c0"}
+];
+
+/* ---------- État ---------- */
+let events = load();
+let dayMarks = loadMarks();                          // { "AAAA-MM-JJ": {style,color,label} }
+let dayPresets = loadPresets();                      // raccourcis personnalisables
+let cursor = new Date(); cursor.setHours(0,0,0,0);   // date de référence affichée
+let view = "month";
+let editingId = null;
+let formColor = PALETTE[0].c;
+// état de la modale de marquage
+let markDates = [], markStyle = "none", markColor = PALETTE[0].c;   // jours visés par la modale
+let markMode = false;          // vue Mois : mode sélection de plusieurs jours à marquer
+let markSel = new Set();        // jours sélectionnés (ISO) pendant le mode marquage
+let hiddenMarks = loadHiddenMarks();   // intitulés de raccourcis masqués (filtre d'affichage)
+let monthCells = [];            // références des cases du mois affiché (pour le glisser-sélection)
+let dragging = false, dragAnchor = 0, dragMoved = false, lastDragIdx = -1, selSnapshot = null;
+let zoom = loadZoom();          // niveau de taille des cases (index dans ZOOMS)
+let HOUR_H = 52;                // hauteur d'une heure (px) — pilotée par le zoom
+let weekStart = loadWeekStart();// 1 = lundi (française), 0 = dimanche (anglaise)
+let holidayZone = loadHolidayZone();   // "off" | "BE" | "FR" — jours fériés automatiques
+let firedReminders = loadFired();      // rappels déjà notifiés (anti-doublon)
+
+/* ---------- Persistance ---------- */
+let storageWarned = false;
+/* écrit dans localStorage de façon sûre : n'interrompt jamais l'interface
+   (fenêtre privée / fichier ouvert en local peuvent bloquer le stockage). */
+function persist(key, value){
+  try{ localStorage.setItem(key, value); return true; }
+  catch(e){
+    if(!storageWarned){
+      storageWarned = true;
+      alert("⚠️ Impossible d'enregistrer durablement tes données.\n\n"
+        + "C'est généralement dû à une fenêtre de navigation privée, ou au fait d'ouvrir "
+        + "le fichier directement (file://). Tes modifications restent visibles maintenant, "
+        + "mais ne seront pas conservées après fermeture.\n\n"
+        + "Pour les conserver : ouvre l'app dans une fenêtre NORMALE, idéalement via le "
+        + "petit serveur (python3 serve.py → http://127.0.0.1:8000).");
+    }
+    return false;
+  }
+}
+function load(){
+  try{ return JSON.parse(localStorage.getItem("planning_events")||"[]"); }
+  catch(e){ return []; }
+}
+function save(){ persist("planning_events", JSON.stringify(events)); }
+function loadMarks(){
+  try{ return JSON.parse(localStorage.getItem("planning_daymarks")||"{}"); }
+  catch(e){ return {}; }
+}
+function saveMarks(){ persist("planning_daymarks", JSON.stringify(dayMarks)); }
+function loadPresets(){
+  try{ const v=JSON.parse(localStorage.getItem("planning_presets")); return Array.isArray(v)?v:DEFAULT_PRESETS.slice(); }
+  catch(e){ return DEFAULT_PRESETS.slice(); }
+}
+function savePresets(){ persist("planning_presets", JSON.stringify(dayPresets)); }
+function loadZoom(){ const v=parseInt(localStorage.getItem("planning_zoom"),10); return (v>=0 && v<3) ? v : 0; }
+function loadWeekStart(){ return parseInt(localStorage.getItem("planning_weekstart"),10)===0 ? 0 : 1; }
+function loadHiddenMarks(){
+  try{ const v=JSON.parse(localStorage.getItem("planning_hiddenmarks")); return new Set(Array.isArray(v)?v:[]); }
+  catch(e){ return new Set(); }
+}
+function saveHiddenMarks(){ persist("planning_hiddenmarks", JSON.stringify([...hiddenMarks])); }
+function loadPalette(){
+  try{ const v=JSON.parse(localStorage.getItem("planning_palette")); return (Array.isArray(v)&&v.length)?v:DEFAULT_PALETTE.map(p=>({...p})); }
+  catch(e){ return DEFAULT_PALETTE.map(p=>({...p})); }
+}
+function savePalette(){ persist("planning_palette", JSON.stringify(PALETTE)); }
+function loadHolidayZone(){ const v=localStorage.getItem("planning_holidays"); return (v==="BE"||v==="FR")?v:"off"; }
+function loadFired(){
+  try{
+    const v=JSON.parse(localStorage.getItem("planning_fired")||"{}");
+    const l=new Date(); l.setDate(l.getDate()-2);
+    const cutoff=`${l.getFullYear()}-${String(l.getMonth()+1).padStart(2,"0")}-${String(l.getDate()).padStart(2,"0")}`;
+    for(const k in v){ const dt=k.split("@")[1]; if(dt && dt<cutoff) delete v[k]; }   // purge des anciens
+    return v;
+  }catch(e){ return {}; }
+}
+function saveFired(){ persist("planning_fired", JSON.stringify(firedReminders)); }
+
+/* ---------- Utilitaires date ---------- */
+const pad = n => String(n).padStart(2,"0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function parseISO(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function clampYear(y){ return Math.max(MIN_YEAR, Math.min(MAX_YEAR, y)); }
+// position du jour dans la semaine selon le début choisi (0 = premier jour affiché)
+function dow(d){ return (d.getDay() - weekStart + 7) % 7; }
+function startOfWeek(d){ const x=new Date(d); x.setDate(x.getDate()-dow(x)); x.setHours(0,0,0,0); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function sameDay(a,b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+function minutesOf(t){ if(!t) return 0; const [h,m]=t.split(":").map(Number); return h*60+m; }
+const evCmp = (a,b)=> (a.allday?-1:b.allday?1:0) || minutesOf(a.start)-minutesOf(b.start);
+
+/* index date -> tâches : construit une seule fois par rendu (évite un filtre O(n) par jour).
+   Les tâches répétées sont gardées à part et développées à la volée. */
+let evIndex = null, recurring = [];
+function buildEventIndex(){
+  const m = new Map(); recurring = [];
+  for(const e of events){
+    if(e.repeat && e.repeat!=="none"){ recurring.push(e); continue; }
+    let arr = m.get(e.date);
+    if(!arr){ arr=[]; m.set(e.date, arr); }
+    arr.push(e);
+  }
+  for(const arr of m.values()) arr.sort(evCmp);
+  evIndex = m;
+}
+/* une tâche répétée a-t-elle une occurrence ce jour-là ? */
+function occursOn(e, isoDay){
+  if(isoDay < e.date) return false;                       // pas avant la 1re occurrence
+  if(e.repeatUntil && isoDay > e.repeatUntil) return false;
+  if(isoDay === e.date) return true;
+  const d=parseISO(isoDay), s=parseISO(e.date);
+  switch(e.repeat){
+    case "daily":   return true;
+    case "weekly":  return d.getDay()===s.getDay();
+    case "monthly": return d.getDate()===s.getDate();
+    case "yearly":  return d.getMonth()===s.getMonth() && d.getDate()===s.getDate();
+    default: return false;
+  }
+}
+/* événements d'un jour donné (ISO), triés — répétitions incluses */
+function eventsOn(isoDay){
+  const base = evIndex ? (evIndex.get(isoDay) || [])
+    : events.filter(e=>(!e.repeat||e.repeat==="none") && e.date===isoDay).sort(evCmp);
+  if(!recurring.length) return base;
+  const rec = recurring.filter(e=>occursOn(e,isoDay));
+  return rec.length ? base.concat(rec).sort(evCmp) : base;
+}
+
+/* couleur de texte lisible (noir/blanc) selon la luminance d'une couleur hex */
+function textOn(hex){
+  hex=(hex||"#000").replace("#","");
+  if(hex.length===3) hex=hex.split("").map(c=>c+c).join("");
+  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  return (0.299*r+0.587*g+0.114*b)/255 > 0.62 ? "#15171c" : "#ffffff";
+}
+
+/* couleur hex -> rgba(...) avec alpha */
+function hexA(hex, a){
+  hex=(hex||"#3a7bd5").replace("#","");
+  if(hex.length===3) hex=hex.split("").map(c=>c+c).join("");
+  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), b=parseInt(hex.slice(4,6),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+/* libellé court d'une date ISO : "lun 18 juin" */
+function dateLabelFR(isoStr){ const d=parseISO(isoStr);
+  return `${WD_BY_GETDAY[d.getDay()].toLowerCase()} ${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}`; }
+
+/* rendu visuel CANONIQUE d'un style de marquage — utilisé PARTOUT (cases, légende,
+   vue année, aperçus, gestionnaire) pour que tout corresponde exactement. */
+function paintStyle(el, style, color, mult){
+  mult = mult || 1;
+  el.style.background=""; el.style.backgroundImage="";
+  if(style==="grey"){ el.style.background=`rgba(150,162,188,${0.42*mult})`; }
+  else if(style==="lines"){ el.style.backgroundImage=`repeating-linear-gradient(45deg, ${hexA(color,0.6*mult)} 0 4px, rgba(0,0,0,0) 4px 10px)`; }
+  else if(style==="color"){ el.style.background=hexA(color, 0.5*mult); }
+}
+/* applique le fond de marquage à un élément (case mois, cellule jour entier, colonne) */
+function paintMark(el, m, faint){
+  if(!m) return;
+  paintStyle(el, m.style, m.color, faint ? 0.5 : 1);
+}
+/* couleur PLEINE représentative d'un marquage (pour mettre le jour bien en évidence) */
+function markSolid(m){ return (m && m.style==="grey") ? "#8a93a6" : (m ? m.color : "#8a93a6"); }
+function markLabelEl(m){
+  if(!m || !m.label) return null;
+  const l=document.createElement("div"); l.className="mark-label"; l.textContent=m.label;
+  return l;
+}
+/* ---------- Jours fériés automatiques (Belgique / France) ---------- */
+/* dimanche de Pâques (algorithme de Meeus) */
+function easter(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+        g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+        l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        mo=Math.floor((h+l-7*m+114)/31), da=((h+l-7*m+114)%31)+1;
+  return new Date(y,mo-1,da);
+}
+const holidayCache={};
+function holidaysFor(y){
+  const key=holidayZone+"-"+y;
+  if(holidayCache[key]) return holidayCache[key];
+  const map={};
+  if(holidayZone!=="off"){
+    const E=easter(y);
+    const put=(d,name)=>{ map[iso(d)]=name; };
+    put(new Date(y,0,1),"Nouvel An");
+    put(addDays(E,1),"Lundi de Pâques");
+    put(new Date(y,4,1),"Fête du Travail");
+    put(addDays(E,39),"Ascension");
+    put(addDays(E,50),"Lundi de Pentecôte");
+    put(new Date(y,7,15),"Assomption");
+    put(new Date(y,10,1),"Toussaint");
+    put(new Date(y,10,11),"Armistice");
+    put(new Date(y,11,25),"Noël");
+    if(holidayZone==="BE") put(new Date(y,6,21),"Fête nationale");
+    if(holidayZone==="FR"){ put(new Date(y,4,8),"Victoire 1945"); put(new Date(y,6,14),"Fête nationale"); }
+  }
+  holidayCache[key]=map; return map;
+}
+function holidayName(isoDay){
+  if(holidayZone==="off") return null;
+  return holidaysFor(+isoDay.slice(0,4))[isoDay] || null;
+}
+
+/* marquage à afficher pour un jour : marquage manuel (filtré par la légende),
+   sinon jour férié automatique si l'option est activée */
+function visibleMark(isoDay){
+  const m=dayMarks[isoDay];
+  if(m) return hiddenMarks.has(m.label) ? null : m;
+  const h=holidayName(isoDay);
+  if(h) return { style:"grey", color:"#9aa6c0", label:h, auto:true };
+  return null;
+}
+
+/* appui long (mobile) + clic droit (bureau) -> handler ; pose el._lp pour neutraliser le clic suivant */
+function attachLongPress(el, fn){
+  let timer=null;
+  const fire=()=>{ timer=null; el._lp=true; if(navigator.vibrate) navigator.vibrate(12); fn(); };
+  const cancel=()=>{ if(timer){ clearTimeout(timer); timer=null; } };
+  el.addEventListener("touchstart",()=>{ el._lp=false; timer=setTimeout(fire,450); },{passive:true});
+  el.addEventListener("touchmove",cancel,{passive:true});
+  el.addEventListener("touchend",cancel);
+  el.addEventListener("touchcancel",cancel);
+  el.addEventListener("mousedown",e=>{ if(e.button!==0) return; el._lp=false; timer=setTimeout(fire,450); });
+  el.addEventListener("mouseup",cancel);
+  el.addEventListener("mouseleave",cancel);
+  el.addEventListener("contextmenu",e=>{ e.preventDefault(); el._lp=true; fn(); setTimeout(()=>el._lp=false,60); });
+}
+
+/* =========================================================================
+   RENDU
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+
+function render(){
+  buildEventIndex();
+  updateTitle();
+  if(view!=="month" && markMode) setMarkMode(false);   // le mode marquage n'existe qu'en vue Mois
+  $("markBtn").style.display = (view==="year"||view==="agenda") ? "none" : "flex";
+  document.querySelector(".zoom").style.display = view==="agenda" ? "none" : "flex";
+  $("view-month").classList.toggle("show", view==="month");
+  $("view-week").classList.toggle("show", view==="week");
+  $("view-day").classList.toggle("show", view==="day");
+  $("view-year").classList.toggle("show", view==="year");
+  $("view-agenda").classList.toggle("show", view==="agenda");
+  if(view==="month"){ renderMonth(); renderLegend($("legend")); }
+  else if(view==="week"){ renderWeek(); renderLegend($("legendWeek")); }
+  else if(view==="year"){ renderYear(); renderLegend($("legendYear")); }
+  else if(view==="agenda"){ renderAgenda(); renderLegend($("legendAgenda")); }
+  else { renderDay(); renderLegend($("legendDay")); }
+}
+
+function updateTitle(){
+  if(view==="month") $("titleTxt").textContent = `${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
+  else if(view==="year") $("titleTxt").textContent = `${cursor.getFullYear()}`;
+  else if(view==="agenda") $("titleTxt").textContent = "Agenda";
+  else if(view==="week"){
+    const s=startOfWeek(cursor), e=addDays(s,6);
+    const sameMonth = s.getMonth()===e.getMonth();
+    $("titleTxt").textContent = sameMonth
+      ? `${s.getDate()}–${e.getDate()} ${MONTHS[s.getMonth()]} ${s.getFullYear()}`
+      : `${s.getDate()} ${MONTHS[s.getMonth()].slice(0,3)} – ${e.getDate()} ${MONTHS[e.getMonth()].slice(0,3)} ${e.getFullYear()}`;
+  } else {
+    $("titleTxt").textContent = `${WD_BY_GETDAY[cursor.getDay()]} ${cursor.getDate()} ${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
+  }
+}
+
+/* ---------- Légende des raccourcis (sur la vue principale) ---------- */
+function renderLegend(el){
+  if(!el) return;
+  el.innerHTML="";
+  if(!dayPresets.length){ el.style.display="none"; return; }
+  el.style.display="flex";
+  dayPresets.forEach(p=>{
+    const hidden = hiddenMarks.has(p.label);
+    const it=document.createElement("button"); it.className="legend-item"+(hidden?" off":"");
+    it.title = hidden ? "Afficher ce marquage" : "Masquer ce marquage";
+    const ck=document.createElement("span"); ck.className="legend-check"+(hidden?"":" on"); if(!hidden) ck.innerHTML=ICON.check;
+    const sw=document.createElement("span"); sw.className="legend-sw";
+    paintStyle(sw, p.style, p.color);
+    const t=document.createElement("span"); t.textContent=p.label;
+    it.append(ck,sw,t); it.onclick=()=>toggleMarkVisible(p.label); el.appendChild(it);
+  });
+}
+/* affiche/masque les marquages d'un raccourci sur le calendrier */
+function toggleMarkVisible(label){
+  if(hiddenMarks.has(label)) hiddenMarks.delete(label); else hiddenMarks.add(label);
+  saveHiddenMarks(); render();
+}
+
+/* ---------- VUE ANNÉE (aperçu des 12 mois) ---------- */
+function renderYear(){
+  const grid=$("yearGrid"); grid.innerHTML="";
+  const year=cursor.getFullYear();
+  const today=new Date();
+  for(let m=0;m<12;m++){
+    const card=document.createElement("div"); card.className="ymonth";
+    const h=document.createElement("h3"); h.textContent=MONTHS[m];
+    h.onclick=()=>{ cursor=new Date(year,m,1); view="month"; setActiveView(); render(); };
+    card.appendChild(h);
+    const mini=document.createElement("div"); mini.className="ymini";
+    for(let i=0;i<7;i++){ const w=document.createElement("div"); w.className="wl"; w.textContent=WL_BY_GETDAY[(weekStart+i)%7]; mini.appendChild(w); }
+    const lead=dow(new Date(year,m,1));
+    for(let i=0;i<lead;i++){ mini.appendChild(document.createElement("div")); }
+    const dim=new Date(year,m+1,0).getDate();
+    for(let day=1;day<=dim;day++){
+      const isod=`${year}-${pad(m+1)}-${pad(day)}`;
+      const cell=document.createElement("div"); cell.className="yday"; cell.textContent=day;
+      const isToday = sameDay(new Date(year,m,day),today);
+      const mk=visibleMark(isod);
+      // jour marqué = pastille pleine à la couleur du marquage (bien visible)
+      if(mk && !isToday){ cell.style.background=markSolid(mk); cell.style.color=textOn(markSolid(mk)); cell.style.fontWeight="700"; }
+      if(isToday) cell.classList.add("today");
+      if(eventsOn(isod).length) cell.classList.add("ev");
+      cell.onclick=()=>{ cursor=new Date(year,m,day); view="day"; setActiveView(); render(); };
+      mini.appendChild(cell);
+    }
+    card.appendChild(mini);
+    grid.appendChild(card);
+  }
+}
+
+/* ---------- VUE MOIS ---------- */
+function renderMonth(){
+  const wd = $("weekdays"); wd.innerHTML="";
+  for(let i=0;i<7;i++){ const s=document.createElement("span"); s.textContent=WD_BY_GETDAY[(weekStart+i)%7]; wd.appendChild(s); }
+
+  const grid = $("monthGrid"); grid.innerHTML="";
+  grid.classList.toggle("selecting", markMode);
+  monthCells=[];
+  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  const start = startOfWeek(first);
+  const today = new Date();
+
+  for(let i=0;i<42;i++){
+    const d = addDays(start,i);
+    const isod = iso(d);
+    const cell = document.createElement("div");
+    cell.className="cell";
+    cell._idx=i; cell._iso=isod; monthCells.push(cell);
+    if(d.getMonth()!==cursor.getMonth()) cell.classList.add("other");
+    if(sameDay(d,today)) cell.classList.add("today");
+    if(markMode && markSel.has(isod)) cell.classList.add("sel-day");
+    const num=document.createElement("div"); num.className="dnum"; num.textContent=d.getDate();
+    cell.appendChild(num);
+
+    // marquage du jour (fond grisé / hachuré / coloré + intitulé) — filtré par la légende
+    const mk = visibleMark(isod);
+    paintMark(cell, mk);
+    // numéro du jour mis en évidence dans une pastille à la couleur du marquage
+    if(mk && !sameDay(d,today)){
+      num.style.background=markSolid(mk); num.style.color=textOn(markSolid(mk)); num.style.borderRadius="50%";
+    }
+    const ml = markLabelEl(mk); if(ml) cell.appendChild(ml);
+
+    const dayEvents = eventsOn(isod);
+    const maxShown = ZOOMS[zoom].monthMax;
+    dayEvents.slice(0,maxShown).forEach(e=>{
+      const dot=document.createElement("div"); dot.className="ev-dot";
+      dot.style.background=e.color; dot.style.color=textOn(e.color);
+      dot.textContent = (e.allday?"":(e.start? e.start+" ":"")) + e.title;
+      dot.onclick=(ev)=>{ ev.stopPropagation(); if(taskDragJustEnded) return; openEdit(e); };
+      attachDotDrag(dot, e);                     // glisser la pastille -> déplacer la tâche
+      cell.appendChild(dot);
+    });
+    if(dayEvents.length>maxShown){
+      const m=document.createElement("div"); m.className="more"; m.textContent=`+${dayEvents.length-maxShown}`;
+      cell.appendChild(m);
+    }
+    cell.onpointerdown=(e)=>{ if(markMode) startDayDrag(e, cell); };   // glisser-sélection
+    cell.onclick=()=>{
+      if(cell._lp){ cell._lp=false; return; }
+      if(taskDragJustEnded) return;                   // fin d'un déplacement de tâche
+      if(markMode) return;                            // sélection gérée par le glisser/toucher
+      cursor=new Date(d); view="day"; setActiveView(); render();
+    };
+    cell.ondblclick=()=> openNew(isod);
+    attachLongPress(cell, ()=>{ if(markMode) return; openMark(isod); });   // appui long : marquer (hors mode multi)
+    grid.appendChild(cell);
+  }
+}
+
+/* ---------- Glisser-sélection (souris ou doigt) en mode marquage ---------- */
+function refreshSelClasses(){
+  monthCells.forEach(c=> c.classList.toggle("sel-day", markMode && markSel.has(c._iso)));
+}
+function applyDragRange(a, b){
+  const lo=Math.min(a,b), hi=Math.max(a,b);
+  const sel=new Set(selSnapshot);                 // conserve la sélection d'avant le glisser
+  for(let i=lo;i<=hi;i++){ const c=monthCells[i]; if(c) sel.add(c._iso); }
+  markSel=sel; refreshSelClasses(); updateMarkBar();
+}
+function startDayDrag(e, cell){
+  e.preventDefault();
+  dragging=true; dragMoved=false; dragAnchor=cell._idx; lastDragIdx=cell._idx;
+  selSnapshot=new Set(markSel);
+  window.addEventListener("pointermove", onDayDragMove);
+  window.addEventListener("pointerup", onDayDragEnd);
+  window.addEventListener("pointercancel", onDayDragEnd);
+}
+function onDayDragMove(e){
+  if(!dragging) return;
+  const el=document.elementFromPoint(e.clientX, e.clientY);
+  const cell=el && el.closest ? el.closest(".cell") : null;
+  if(!cell || cell._idx==null) return;
+  if(cell._idx!==lastDragIdx){
+    lastDragIdx=cell._idx; dragMoved=true;
+    applyDragRange(dragAnchor, cell._idx);
+  }
+}
+function onDayDragEnd(){
+  if(!dragging) return;
+  dragging=false;
+  window.removeEventListener("pointermove", onDayDragMove);
+  window.removeEventListener("pointerup", onDayDragEnd);
+  window.removeEventListener("pointercancel", onDayDragEnd);
+  if(!dragMoved){                                  // simple toucher/clic : bascule ce jour
+    const k=monthCells[dragAnchor] && monthCells[dragAnchor]._iso;
+    if(k){ if(markSel.has(k)) markSel.delete(k); else markSel.add(k); }
+    refreshSelClasses(); updateMarkBar();
+  }
+}
+
+/* ---------- VUE SEMAINE ---------- */
+function renderWeek(){ renderTimeGrid(7, startOfWeek(cursor), $("weekHead"), $("weekGrid"), $("weekAllday"), $("weekScroll")); }
+/* ---------- VUE JOUR ---------- */
+function renderDay(){ renderTimeGrid(1, new Date(cursor), $("dayHead"), $("dayGrid"), $("dayAllday"), $("dayScroll")); }
+
+function renderTimeGrid(nDays, startDate, head, grid, alldayRow, scroller){
+  const today=new Date();
+  const cols = `46px repeat(${nDays},1fr)`;
+  head.style.gridTemplateColumns=cols;
+  alldayRow.style.gridTemplateColumns=cols;
+  grid.style.gridTemplateColumns=cols;
+
+  // entête jours
+  head.innerHTML = `<div class="corner"></div>`;
+  for(let i=0;i<nDays;i++){
+    const d=addDays(startDate,i);
+    const cell=document.createElement("div");
+    cell.className="wh-day"+(sameDay(d,today)?" today":"");
+    cell.innerHTML=`<div class="wd">${WD_BY_GETDAY[d.getDay()]}</div><div class="wn">${d.getDate()}</div>`;
+    cell.onclick=()=>{ if(cell._lp){ cell._lp=false; return; } cursor=new Date(d); view="day"; setActiveView(); render(); };
+    attachLongPress(cell, ()=>openMark(iso(d)));
+    head.appendChild(cell);
+  }
+
+  // ligne "journée entière"
+  alldayRow.innerHTML = `<div class="allday-lbl">jour</div>`;
+  for(let i=0;i<nDays;i++){
+    const d=addDays(startDate,i);
+    const cell=document.createElement("div"); cell.className="allday-cell";
+    const mk = visibleMark(iso(d));
+    paintMark(cell, mk);
+    const ml = markLabelEl(mk); if(ml) cell.appendChild(ml);
+    eventsOn(iso(d)).filter(e=>e.allday).forEach(e=>{
+      const b=document.createElement("div"); b.className="ev-dot"; b.style.background=e.color; b.style.color=textOn(e.color);
+      b.textContent=e.title; b.onclick=ev=>{ev.stopPropagation();openEdit(e);};
+      cell.appendChild(b);
+    });
+    cell.onclick=()=>{ if(cell._lp){ cell._lp=false; return; } openNew(iso(d), null, true); };
+    attachLongPress(cell, ()=>openMark(iso(d)));
+    alldayRow.appendChild(cell);
+  }
+
+  // grille horaire
+  grid.innerHTML="";
+  // colonne des heures
+  const hourCol=document.createElement("div");
+  hourCol.style.gridColumn="1"; hourCol.style.position="relative";
+  for(let h=0;h<24;h++){
+    const row=document.createElement("div"); row.className="hour-row";
+    const lbl=document.createElement("div"); lbl.className="hour-label";
+    lbl.textContent = h===0?"":`${pad(h)}:00`;
+    row.appendChild(lbl); hourCol.appendChild(row);
+  }
+  grid.appendChild(hourCol);
+
+  // colonnes jours
+  for(let i=0;i<nDays;i++){
+    const d=addDays(startDate,i);
+    const col=document.createElement("div"); col.className="daycol"; col.style.position="relative";
+    col._iso=iso(d);                             // cible du glisser-déposer inter-jours
+    paintMark(col, visibleMark(iso(d)), true);   // teinte légère de la colonne marquée (filtrée)
+    for(let h=0;h<24;h++){ const r=document.createElement("div"); r.className="hour-row"; col.appendChild(r); }
+
+    // clic -> nouvel événement à l'heure visée
+    col.onclick=(ev)=>{
+      if(taskDragJustEnded) return;              // fin d'un déplacement de tâche
+      const rect=col.getBoundingClientRect();
+      const y=ev.clientY-rect.top;
+      let h=Math.floor(y/HOUR_H); h=Math.max(0,Math.min(23,h));
+      openNew(iso(d), `${pad(h)}:00`);
+    };
+
+    // blocs événements horaires — chevauchement géré côte à côte
+    const items = eventsOn(iso(d)).filter(e=>!e.allday).map(e=>{
+      const s=minutesOf(e.start||"09:00");
+      const en=Math.max(s+30, minutesOf(e.end||e.start||"10:00"));
+      return { e, s, en, col:0, cols:1 };
+    }).sort((a,b)=> a.s-b.s || a.en-b.en);
+    for(let k=0;k<items.length;){            // regroupe par grappe de chevauchement
+      let end=items[k].en, j=k+1;
+      while(j<items.length && items[j].s < end){ end=Math.max(end, items[j].en); j++; }
+      const cluster=items.slice(k,j), colEnd=[];
+      cluster.forEach(it=>{                  // place chaque tâche dans la 1re colonne libre
+        let c=0; for(; c<colEnd.length; c++){ if(it.s>=colEnd[c]) break; }
+        it.col=c; colEnd[c]=it.en;
+      });
+      cluster.forEach(it=> it.cols=colEnd.length);
+      k=j;
+    }
+    items.forEach(it=>{
+      const top=it.s/60*HOUR_H, height=Math.max(20,(it.en-it.s)/60*HOUR_H);
+      const b=document.createElement("div"); b.className="ev-block";
+      b.style.top=top+"px"; b.style.height=height+"px";
+      b.style.left=`calc(${(it.col/it.cols*100).toFixed(2)}% + 2px)`;
+      b.style.right="auto";
+      b.style.width=`calc(${(100/it.cols).toFixed(2)}% - 4px)`;
+      b.style.background=it.e.color; b.style.color=textOn(it.e.color);
+      b.innerHTML=`<b>${escapeHtml(it.e.title)}</b>`+(height>34?`<span>${it.e.start||""}${it.e.end?" – "+it.e.end:""}</span>`:"");
+      b.onclick=(ev)=>{ ev.stopPropagation(); if(taskDragJustEnded) return; openEdit(it.e); };
+      attachBlockDrag(b, it.e);                  // glisser le bloc -> changer d'heure / de jour
+      col.appendChild(b);
+    });
+
+    // ligne "maintenant"
+    if(sameDay(d,today)){
+      const now=new Date(); const top=(now.getHours()*60+now.getMinutes())/60*HOUR_H;
+      const nl=document.createElement("div"); nl.className="nowline"; nl.style.top=top+"px";
+      col.appendChild(nl);
+    }
+    grid.appendChild(col);
+  }
+
+  // état vide en vue Jour
+  if(nDays===1 && eventsOn(iso(startDate)).length===0){
+    const em=document.createElement("div"); em.className="empty";
+    em.textContent="Aucune tâche ce jour — touchez une heure pour en ajouter.";
+    em.style.position="absolute"; em.style.left="46px"; em.style.right="0"; em.style.top=(7*HOUR_H)+"px";
+    grid.appendChild(em);
+  }
+
+  // défilement initial vers ~7h
+  requestAnimationFrame(()=>{ scroller.scrollTop = 7*HOUR_H - 10; });
+}
+
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* =========================================================================
+   VUE AGENDA — liste chronologique des 60 prochains jours
+   ========================================================================= */
+function renderAgenda(){
+  const list=$("agendaList"); list.innerHTML="";
+  const startD=new Date(cursor); startD.setHours(0,0,0,0);
+  const today=new Date(); today.setHours(0,0,0,0);
+  let shown=0;
+  for(let i=0;i<60;i++){
+    const d=addDays(startD,i), isod=iso(d);
+    const evs=eventsOn(isod);
+    const mk=visibleMark(isod);
+    if(!evs.length && !mk) continue;
+    const g=document.createElement("div"); g.className="ag-day";
+    const h=document.createElement("div"); h.className="ag-date";
+    h.textContent=`${WD_BY_GETDAY[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    if(sameDay(d,today)){
+      h.style.color="var(--accent-ink)";
+      const b=document.createElement("span"); b.className="ag-badge";
+      b.style.background="var(--accent)"; b.style.color="var(--on-accent)"; b.textContent="Aujourd'hui";
+      h.appendChild(b);
+    }
+    if(mk && mk.label){
+      const b=document.createElement("span"); b.className="ag-badge";
+      b.style.background=markSolid(mk); b.style.color=textOn(markSolid(mk)); b.textContent=mk.label;
+      h.appendChild(b);
+    }
+    h.style.cursor="pointer";
+    h.onclick=()=>{ cursor=new Date(d); view="day"; setActiveView(); render(); };
+    g.appendChild(h);
+    evs.forEach(e=>{
+      const it=document.createElement("div"); it.className="ag-item";
+      const dot=document.createElement("span"); dot.className="dot"; dot.style.background=e.color;
+      const t=document.createElement("span"); t.className="t"; t.textContent=e.title;
+      it.append(dot,t);
+      if(e.repeat && e.repeat!=="none"){ const r=document.createElement("span"); r.className="ag-rep"; r.textContent="↻"; it.appendChild(r); }
+      const hm=document.createElement("span"); hm.className="hm";
+      hm.textContent = e.allday ? "Journée" : (e.start||"") + (e.end ? "–"+e.end : "");
+      it.appendChild(hm);
+      it.onclick=()=>openEdit(e);
+      g.appendChild(it);
+    });
+    list.appendChild(g); shown++;
+    if(shown>=40) break;
+  }
+  if(!shown){
+    const em=document.createElement("div"); em.className="empty";
+    em.textContent="Rien de prévu dans les 60 prochains jours — le bouton + t'attend.";
+    list.appendChild(em);
+  }
+}
+
+/* =========================================================================
+   RECHERCHE — retrouve une tâche par titre ou note, saute à sa date
+   ========================================================================= */
+function openSearch(){
+  showOverlay("searchOverlay");
+  runSearch();
+  setTimeout(()=>$("searchInput").focus(),200);
+}
+function runSearch(){
+  const q=$("searchInput").value.trim().toLowerCase();
+  const box=$("searchResults"); box.innerHTML="";
+  if(!q){
+    const e=document.createElement("div"); e.className="preset-empty";
+    e.textContent="Tape un mot du titre ou de la note."; box.appendChild(e); return;
+  }
+  const todayIso=iso(new Date());
+  const res=[];
+  for(const e of events){
+    if(!((e.title||"").toLowerCase().includes(q) || (e.note||"").toLowerCase().includes(q))) continue;
+    let when=e.date;
+    if(e.repeat && e.repeat!=="none"){
+      // prochaine occurrence à partir d'aujourd'hui (sinon la date de début)
+      let d=parseISO(todayIso<e.date ? e.date : todayIso), found=null;
+      for(let i=0;i<731;i++){ const s=iso(d); if(occursOn(e,s)){ found=s; break; } d=addDays(d,1); }
+      when=found||e.date;
+    }
+    res.push({e,when});
+  }
+  res.sort((a,b)=> a.when<b.when?-1:1);
+  if(!res.length){
+    const e=document.createElement("div"); e.className="preset-empty";
+    e.textContent="Aucune tâche trouvée."; box.appendChild(e); return;
+  }
+  res.slice(0,50).forEach(({e,when})=>{
+    const it=document.createElement("div"); it.className="ag-item";
+    const dot=document.createElement("span"); dot.className="dot"; dot.style.background=e.color;
+    const t=document.createElement("span"); t.className="t";
+    t.textContent=e.title+(e.repeat&&e.repeat!=="none"?" ↻":"");
+    const hm=document.createElement("span"); hm.className="hm";
+    hm.textContent=dateLabelFR(when)+" "+when.slice(0,4)+(e.allday?"":" · "+(e.start||""));
+    it.append(dot,t,hm);
+    it.onclick=()=>{ closeOverlay("searchOverlay"); cursor=parseISO(when); view="day"; setActiveView(); render(); };
+    box.appendChild(it);
+  });
+}
+
+/* =========================================================================
+   DÉPLACER UNE TÂCHE EN LA GLISSANT
+   ========================================================================= */
+let taskDragJustEnded=false;
+function flagTaskDrag(){ taskDragJustEnded=true; setTimeout(()=>taskDragJustEnded=false,120); }
+
+/* vue Mois : glisser une pastille vers une autre case = changer de jour */
+function attachDotDrag(dot, e){
+  if(e.repeat && e.repeat!=="none") return;   // une répétition se déplace via sa date de début
+  dot.addEventListener("pointerdown", pd=>{
+    if(markMode) return;
+    pd.stopPropagation();
+    const sx=pd.clientX, sy=pd.clientY;
+    let started=false, target=null;
+    const move=mv=>{
+      if($("markOverlay").classList.contains("show")) return;
+      if(!started && Math.hypot(mv.clientX-sx,mv.clientY-sy)<8) return;
+      if(!started){ started=true; dot.style.opacity=".35"; }
+      mv.preventDefault();
+      const el=document.elementFromPoint(mv.clientX,mv.clientY);
+      const cell=el&&el.closest ? el.closest(".cell") : null;
+      if(target && target!==cell) target.classList.remove("drop-target");
+      target=cell; if(cell) cell.classList.add("drop-target");
+    };
+    const up=()=>{
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerup",up);
+      window.removeEventListener("pointercancel",up);
+      dot.style.opacity="";
+      if(target) target.classList.remove("drop-target");
+      if(started){
+        flagTaskDrag();
+        if(target && target._iso && target._iso!==e.date){ e.date=target._iso; save(); render(); }
+      }
+    };
+    window.addEventListener("pointermove",move,{passive:false});
+    window.addEventListener("pointerup",up);
+    window.addEventListener("pointercancel",up);
+  });
+}
+
+/* vues Jour/Semaine : glisser un bloc = changer l'heure (pas de 15 min) et/ou le jour */
+function attachBlockDrag(b, e){
+  if(e.repeat && e.repeat!=="none") return;
+  b.addEventListener("pointerdown", pd=>{
+    pd.stopPropagation();
+    const sx=pd.clientX, sy=pd.clientY;
+    const origS=minutesOf(e.start||"09:00");
+    const dur=Math.max(15, minutesOf(e.end||e.start||"10:00")-origS)||60;
+    let started=false, targetCol=null, snappedMin=origS;
+    const move=mv=>{
+      if(!started && Math.hypot(mv.clientX-sx,mv.clientY-sy)<6) return;
+      if(!started){ started=true; b.style.opacity=".55"; b.style.zIndex="9"; }
+      mv.preventDefault();
+      const dyMin=(mv.clientY-sy)/HOUR_H*60;
+      snappedMin=Math.round((origS+dyMin)/15)*15;
+      snappedMin=Math.max(0, Math.min(24*60-dur, snappedMin));
+      b.style.transform=`translateY(${(snappedMin-origS)/60*HOUR_H}px)`;
+      const el=document.elementFromPoint(mv.clientX,mv.clientY);
+      const col=el&&el.closest ? el.closest(".daycol") : null;
+      if(targetCol && targetCol!==col) targetCol.style.outline="";
+      targetCol=col;
+      if(col && col._iso && col._iso!==e.date) col.style.outline="2px dashed var(--accent-ink)";
+    };
+    const up=()=>{
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("pointerup",up);
+      window.removeEventListener("pointercancel",up);
+      if(targetCol) targetCol.style.outline="";
+      if(started){
+        b.style.opacity=""; b.style.transform=""; b.style.zIndex="";
+        const newDate=(targetCol && targetCol._iso) ? targetCol._iso : e.date;
+        if(snappedMin!==origS || newDate!==e.date){
+          e.date=newDate;
+          e.start=`${pad(Math.floor(snappedMin/60))}:${pad(snappedMin%60)}`;
+          const endM=Math.min(snappedMin+dur, 24*60-1);
+          e.end=`${pad(Math.floor(endM/60))}:${pad(endM%60)}`;
+          save();
+        }
+        flagTaskDrag();
+        render();
+      }
+    };
+    window.addEventListener("pointermove",move,{passive:false});
+    window.addEventListener("pointerup",up);
+    window.addEventListener("pointercancel",up);
+  });
+}
+
+/* =========================================================================
+   RAPPELS — notifications du navigateur (l'app doit être ouverte)
+   ========================================================================= */
+function reminderDate(e, isoDay){
+  const [y,m,d]=isoDay.split("-").map(Number);
+  const base=new Date(y,m-1,d);
+  const startMin = e.allday ? 9*60 : minutesOf(e.start||"09:00");   // journée entière : rappel calé sur 09:00
+  base.setMinutes(startMin - (e.reminder|0));
+  return base;
+}
+function checkReminders(){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  const now=Date.now();
+  const today=new Date(); today.setHours(0,0,0,0);
+  for(let off=0;off<2;off++){                       // occurrences d'aujourd'hui et de demain
+    const isod=iso(addDays(today,off));
+    for(const e of events){
+      if(e.reminder==null || e.reminder<0) continue;
+      const occurs=(e.repeat && e.repeat!=="none") ? occursOn(e,isod) : e.date===isod;
+      if(!occurs) continue;
+      const t=reminderDate(e,isod).getTime();
+      if(t<=now && now-t<120000){                   // fenêtre de 2 minutes
+        const key=e.id+"@"+isod;
+        if(firedReminders[key]) continue;
+        firedReminders[key]=true; saveFired();
+        try{
+          new Notification(e.title, {
+            body:(e.allday ? "Aujourd'hui" : "À "+(e.start||"")) + (e.note ? " — "+e.note : ""),
+            tag:key
+          });
+        }catch(_){}
+      }
+    }
+  }
+}
+
+/* =========================================================================
+   NAVIGATION
+   ========================================================================= */
+function step(dir){
+  if(view==="month"){
+    let y=cursor.getFullYear(), m=cursor.getMonth()+dir;
+    if(m<0){m=11;y--;} if(m>11){m=0;y++;}
+    y=clampYear(y); cursor=new Date(y,m,1);
+  } else if(view==="week"){
+    cursor=addDays(cursor,7*dir);
+  } else if(view==="year"){
+    cursor=new Date(clampYear(cursor.getFullYear()+dir),0,1);
+  } else if(view==="agenda"){
+    cursor=addDays(cursor,30*dir);
+  } else {
+    cursor=addDays(cursor,dir);
+  }
+  if(cursor.getFullYear()<MIN_YEAR) cursor=new Date(MIN_YEAR,0,1);
+  if(cursor.getFullYear()>MAX_YEAR) cursor=new Date(MAX_YEAR,11,31);
+  render();
+}
+function setActiveView(){
+  [...$("views").children].forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+}
+
+/* ---------- Taille des cases (zoom) ---------- */
+function applyZoom(){
+  const z=ZOOMS[zoom];
+  HOUR_H=z.hour;
+  document.documentElement.style.setProperty("--hh", z.hour+"px");
+  const mg=$("monthGrid");
+  mg.style.gridAutoRows=z.month;
+  mg.style.overflowY = z.month==="1fr" ? "hidden" : "auto";   // grandes cases -> défilement
+  $("yearGrid").style.gridTemplateColumns=`repeat(auto-fill, minmax(${z.yearMin}px,1fr))`;
+  $("zoomOut").disabled = zoom<=0;
+  $("zoomIn").disabled = zoom>=ZOOMS.length-1;
+}
+function setZoom(d){
+  zoom=Math.max(0, Math.min(ZOOMS.length-1, zoom+d));
+  persist("planning_zoom", String(zoom));
+  applyZoom(); render();
+}
+
+/* =========================================================================
+   MODALE ÉVÉNEMENT
+   ========================================================================= */
+function buildColors(){
+  const wrap=$("colors"); wrap.innerHTML="";
+  PALETTE.forEach(p=>{
+    const s=document.createElement("div"); s.className="swatch"; s.style.background=p.c;
+    s.title=p.name;
+    if(p.c===formColor) s.classList.add("sel");
+    s.onclick=()=>{ formColor=p.c; [...wrap.children].forEach(c=>c.classList.remove("sel")); s.classList.add("sel"); };
+    wrap.appendChild(s);
+  });
+}
+function toggleTimeRow(){ $("timeRow").style.display = $("fAllday").checked ? "none" : "flex"; }
+
+function openNew(isoDay, startTime, allday){
+  editingId=null;
+  $("sheetTitle").textContent="Nouvelle tâche";
+  $("fTitle").value="";
+  $("fDate").value=isoDay || iso(cursor);
+  // par défaut "journée entière" coché, sauf si on a cliqué une heure précise
+  $("fAllday").checked = (allday!==undefined) ? !!allday : !startTime;
+  $("fStart").value=startTime || "09:00";
+  const [h,m]=(startTime||"09:00").split(":").map(Number);
+  $("fEnd").value=`${pad(Math.min(23,h+1))}:${pad(m)}`;
+  $("fNote").value="";
+  $("fRepeat").value="none"; $("fRepeatUntil").value=""; $("repeatUntilField").style.display="none";
+  $("fReminder").value="-1";
+  formColor=PALETTE[0].c;
+  $("delBtn").style.display="none";
+  buildColors(); toggleTimeRow();
+  showOverlay("overlay");
+  setTimeout(()=>$("fTitle").focus(),250);
+}
+function openEdit(e){
+  editingId=e.id;
+  $("sheetTitle").textContent="Modifier la tâche";
+  $("fTitle").value=e.title;
+  $("fDate").value=e.date;
+  $("fAllday").checked=!!e.allday;
+  $("fStart").value=e.start||"09:00";
+  $("fEnd").value=e.end||"10:00";
+  $("fNote").value=e.note||"";
+  $("fRepeat").value=e.repeat||"none";
+  $("fRepeatUntil").value=e.repeatUntil||"";
+  $("repeatUntilField").style.display=(e.repeat && e.repeat!=="none")?"block":"none";
+  $("fReminder").value=String(e.reminder!=null ? e.reminder : -1);
+  formColor=e.color;
+  $("delBtn").style.display="block";
+  buildColors(); toggleTimeRow();
+  showOverlay("overlay");
+}
+function saveEvent(){
+  const title=$("fTitle").value.trim();
+  if(!title){ $("fTitle").focus(); $("fTitle").style.borderColor="#ff5c7a";
+    setTimeout(()=>$("fTitle").style.borderColor="",800); return; }
+  const allday=$("fAllday").checked;
+  let start=allday?"":$("fStart").value, end=allday?"":$("fEnd").value;
+  if(!allday && end && start && minutesOf(end)<=minutesOf(start)){
+    const [h,m]=start.split(":").map(Number); end=`${pad(Math.min(23,h+1))}:${pad(m)}`;
+  }
+  const repeat=$("fRepeat").value;
+  const data={ title, date:$("fDate").value, allday, start, end, color:formColor, note:$("fNote").value.trim(),
+    repeat, repeatUntil: repeat==="none" ? "" : $("fRepeatUntil").value,
+    reminder: parseInt($("fReminder").value,10) };
+  if(editingId){
+    const i=events.findIndex(x=>x.id===editingId);
+    if(i>=0) events[i]={...events[i],...data};
+  } else {
+    data.id = "e"+Date.now()+Math.floor(Math.random()*1000);
+    events.push(data);
+  }
+  save(); closeOverlay("overlay");
+  cursor=parseISO(data.date); render();
+}
+function deleteEvent(){
+  if(!editingId) return;
+  const ev=events.find(x=>x.id===editingId);
+  const msg=(ev && ev.repeat && ev.repeat!=="none")
+    ? "Supprimer cette tâche répétée (toutes ses occurrences) ?"
+    : "Supprimer cette tâche ?";
+  if(confirm(msg)){
+    events=events.filter(x=>x.id!==editingId);
+    save(); closeOverlay("overlay"); render();
+  }
+}
+
+function showOverlay(id){ $(id).classList.add("show"); }
+function closeOverlay(id){ $(id).classList.remove("show"); }
+
+/* =========================================================================
+   SÉLECTEUR MOIS / ANNÉE
+   ========================================================================= */
+function openPicker(){
+  const sel=$("yearSelect"); sel.innerHTML="";
+  for(let y=MIN_YEAR;y<=MAX_YEAR;y++){
+    const o=document.createElement("option"); o.value=y; o.textContent=y;
+    if(y===cursor.getFullYear()) o.selected=true; sel.appendChild(o);
+  }
+  buildMonthPicker();
+  buildWeekStartSeg();
+  buildHolidaySeg();
+  showOverlay("pickerOverlay");
+}
+function buildWeekStartSeg(){
+  [...$("weekStartSeg").children].forEach(b=> b.classList.toggle("on", (+b.dataset.ws)===weekStart));
+}
+function setWeekStart(ws){
+  weekStart=ws; persist("planning_weekstart", String(ws));
+  buildWeekStartSeg(); render();
+}
+function buildHolidaySeg(){
+  [...$("holidaySeg").children].forEach(b=> b.classList.toggle("on", b.dataset.hz===holidayZone));
+}
+function setHolidayZone(z){
+  holidayZone=z; persist("planning_holidays", z);
+  for(const k in holidayCache) delete holidayCache[k];
+  buildHolidaySeg(); render();
+}
+
+/* ---------- Export / Import de toutes les données ---------- */
+function exportData(){
+  const data={ app:"planiq", version:2, events, dayMarks, dayPresets, palette:PALETTE,
+    settings:{ weekStart, zoom, holidayZone, hiddenMarks:[...hiddenMarks] } };
+  const blob=new Blob([JSON.stringify(data,null,1)], {type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="planiq-"+iso(new Date())+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!d || !Array.isArray(d.events)) throw 0;
+      if(!confirm("Remplacer toutes les données actuelles par celles du fichier ?")) return;
+      events=d.events;
+      dayMarks=(d.dayMarks && typeof d.dayMarks==="object") ? d.dayMarks : {};
+      dayPresets=Array.isArray(d.dayPresets) ? d.dayPresets : DEFAULT_PRESETS.slice();
+      PALETTE=(Array.isArray(d.palette) && d.palette.length) ? d.palette : DEFAULT_PALETTE.map(p=>({...p}));
+      const s=d.settings||{};
+      weekStart = s.weekStart===0 ? 0 : 1;
+      zoom = (s.zoom>=0 && s.zoom<ZOOMS.length) ? s.zoom : 0;
+      holidayZone = (s.holidayZone==="BE"||s.holidayZone==="FR") ? s.holidayZone : "off";
+      hiddenMarks = new Set(Array.isArray(s.hiddenMarks) ? s.hiddenMarks : []);
+      for(const k in holidayCache) delete holidayCache[k];
+      save(); saveMarks(); savePresets(); savePalette(); saveHiddenMarks();
+      persist("planning_weekstart", String(weekStart));
+      persist("planning_zoom", String(zoom));
+      persist("planning_holidays", holidayZone);
+      applyZoom(); closeOverlay("pickerOverlay"); render();
+      alert("Import réussi : "+events.length+" tâche(s) chargée(s).");
+    }catch(err){ alert("Fichier invalide — un export « Planiq » (.json) est attendu."); }
+  };
+  r.readAsText(file);
+}
+function buildMonthPicker(){
+  const g=$("monthPicker"); g.innerHTML="";
+  MONTHS.forEach((mn,i)=>{
+    const b=document.createElement("button");
+    b.textContent=mn.slice(0,4)+(mn.length>4?".":"");
+    if(i===cursor.getMonth()) b.classList.add("cur");
+    b.onclick=()=>{
+      const y=clampYear(parseInt($("yearSelect").value,10));
+      cursor=new Date(y,i,1);
+      closeOverlay("pickerOverlay"); render();
+    };
+    g.appendChild(b);
+  });
+}
+
+/* =========================================================================
+   MARQUAGE DU JOUR (grisé / hachuré / coloré selon l'intitulé)
+   ========================================================================= */
+function openMark(isoDay){ openMarkFor([isoDay]); }
+function openMarkFor(dates){
+  markDates = dates.slice();
+  const m = dayMarks[dates[0]];                       // pré-remplit d'après le 1er jour
+  markStyle = m ? m.style : "none";
+  markColor = (m && m.color) ? m.color : PALETTE[0].c;
+  $("markLabel").value = (m && m.label) ? m.label : "";
+  $("markDateLbl").textContent = dates.length===1 ? dateLabelFR(dates[0]) : (dates.length + " jours");
+  buildMarkUI();
+  showOverlay("markOverlay");
+}
+function applyPreset(p){
+  markStyle = p.style; markColor = p.color;
+  if(!$("markLabel").value.trim()) $("markLabel").value = p.label;
+  buildMarkUI();
+}
+function setMarkStyle(s){ markStyle = s; buildMarkUI(); }
+function buildMarkUI(){
+  // raccourcis (intitulé -> style + couleur)
+  const pc=$("markPresets"); pc.innerHTML="";
+  if(!dayPresets.length){ const e=document.createElement("span"); e.className="preset-empty"; e.textContent="Aucun raccourci — cliquez sur « Gérer »."; pc.appendChild(e); }
+  dayPresets.forEach(p=>{
+    const b=document.createElement("button"); b.className="preset-chip"; b.textContent=p.label;
+    b.style.borderColor=hexA(p.color,0.85);
+    b.onclick=()=>applyPreset(p); pc.appendChild(b);
+  });
+  // styles
+  const ss=$("markStyles"); ss.innerHTML="";
+  [["none","Aucun"],["grey","Grisé"],["lines","Rayures"],["color","Couleur"]].forEach(([k,lbl])=>{
+    const b=document.createElement("button"); b.className="style-btn"+(markStyle===k?" active":"");
+    const sw=document.createElement("span"); sw.className="style-prev "+k;
+    if(k==="lines") sw.style.setProperty("--mc", markColor);
+    if(k==="color") sw.style.background=markColor;
+    b.appendChild(sw);
+    const t=document.createElement("span"); t.textContent=lbl; b.appendChild(t);
+    b.onclick=()=>setMarkStyle(k); ss.appendChild(b);
+  });
+  // couleur (utile pour Rayures et Couleur)
+  $("markColorField").style.display = (markStyle==="lines"||markStyle==="color") ? "block" : "none";
+  const cw=$("markColors"); cw.innerHTML="";
+  PALETTE.forEach(p=>{
+    const s=document.createElement("div"); s.className="swatch"+(p.c===markColor?" sel":"");
+    s.style.background=p.c; s.title=p.name;
+    s.onclick=()=>{ markColor=p.c; buildMarkUI(); };
+    cw.appendChild(s);
+  });
+}
+function saveMark(){
+  const label=$("markLabel").value.trim();
+  markDates.forEach(dt=>{
+    if(markStyle==="none") delete dayMarks[dt];
+    else dayMarks[dt]={ style:markStyle, color:markColor, label };
+  });
+  saveMarks(); closeOverlay("markOverlay"); setMarkMode(false); render();
+}
+function clearMark(){
+  markDates.forEach(dt=>delete dayMarks[dt]);
+  saveMarks(); closeOverlay("markOverlay"); setMarkMode(false); render();
+}
+function setMarkMode(on){
+  markMode = on;
+  if(!on){ markSel.clear(); }
+  $("markBtn").classList.toggle("active", on);
+  $("markHint").classList.toggle("show", on);
+  updateMarkBar();
+}
+function updateMarkBar(){
+  const n = markSel.size;
+  $("markBarTxt").textContent = n
+    ? n + " jour" + (n>1?"s":"") + " sélectionné" + (n>1?"s":"")
+    : "Touchez ou glissez les jours";
+  $("markApply").disabled = n===0;
+}
+function applyMarkSelection(){
+  if(!markSel.size) return;
+  openMarkFor([...markSel].sort());
+}
+
+/* =========================================================================
+   GESTION DES RACCOURCIS (créer / modifier / supprimer ses propres raccourcis)
+   ========================================================================= */
+let pStyle="color", pColor=PALETTE[0].c, pEditIndex=-1;
+
+function openPresetMgr(){
+  pEditIndex=-1;
+  // pré-remplit avec la sélection en cours de la modale de marquage si elle a un style
+  if(markStyle && markStyle!=="none"){ pStyle=markStyle; pColor=markColor; $("pLabel").value=$("markLabel").value.trim(); }
+  else { pStyle="color"; pColor=PALETTE[0].c; $("pLabel").value=""; }
+  buildPresetMgr();
+  showOverlay("presetOverlay");
+}
+function buildPresetMgr(){
+  // liste des raccourcis existants
+  const list=$("presetList"); list.innerHTML="";
+  if(!dayPresets.length){ const e=document.createElement("div"); e.className="preset-empty"; e.textContent="Aucun raccourci pour l'instant."; list.appendChild(e); }
+  dayPresets.forEach((p,idx)=>{
+    const row=document.createElement("div"); row.className="preset-row";
+    const pv=document.createElement("span"); pv.className="pv";
+    paintStyle(pv, p.style, p.color);
+    const lbl=document.createElement("span"); lbl.className="pl"; lbl.textContent=p.label;
+    const ed=document.createElement("button"); ed.innerHTML=ICON.pencil; ed.title="Modifier"; ed.setAttribute("aria-label","Modifier"); ed.onclick=()=>editPreset(idx);
+    const del=document.createElement("button"); del.innerHTML=ICON.trash; del.title="Supprimer"; del.setAttribute("aria-label","Supprimer"); del.onclick=()=>deletePreset(idx);
+    row.append(pv,lbl,ed,del); list.appendChild(row);
+  });
+  // titre + libellé du bouton selon mode (ajout / édition)
+  $("pFormTitle").textContent = pEditIndex>=0 ? "Modifier le raccourci" : "Ajouter un raccourci";
+  $("pAdd").textContent = pEditIndex>=0 ? "Mettre à jour" : "Ajouter";
+  $("pCancelEdit").style.display = pEditIndex>=0 ? "block" : "none";
+  // styles (un raccourci applique forcément un style)
+  const ss=$("pStyles"); ss.innerHTML="";
+  [["grey","Grisé"],["lines","Rayures"],["color","Couleur"]].forEach(([k,l])=>{
+    const b=document.createElement("button"); b.className="style-btn"+(pStyle===k?" active":"");
+    const sw=document.createElement("span"); sw.className="style-prev "+k;
+    if(k==="lines") sw.style.setProperty("--mc", pColor);
+    if(k==="color") sw.style.background=pColor;
+    b.appendChild(sw); const t=document.createElement("span"); t.textContent=l; b.appendChild(t);
+    b.onclick=()=>{ pStyle=k; buildPresetMgr(); };
+    ss.appendChild(b);
+  });
+  // couleurs
+  const cw=$("pColors"); cw.innerHTML="";
+  PALETTE.forEach(p=>{
+    const s=document.createElement("div"); s.className="swatch"+(p.c===pColor?" sel":"");
+    s.style.background=p.c; s.title=p.name;
+    s.onclick=()=>{ pColor=p.c; buildPresetMgr(); };
+    cw.appendChild(s);
+  });
+}
+function editPreset(idx){ const p=dayPresets[idx]; pEditIndex=idx; pStyle=p.style; pColor=p.color; $("pLabel").value=p.label; buildPresetMgr(); }
+function deletePreset(idx){ dayPresets.splice(idx,1); savePresets(); pEditIndex=-1; buildPresetMgr(); }
+function cancelEditPreset(){ pEditIndex=-1; $("pLabel").value=""; pStyle="color"; pColor=PALETTE[0].c; buildPresetMgr(); }
+function addOrUpdatePreset(){
+  const label=$("pLabel").value.trim();
+  if(!label){ $("pLabel").focus(); $("pLabel").style.borderColor="#ff5c7a"; setTimeout(()=>$("pLabel").style.borderColor="",800); return; }
+  const data={ label, style:pStyle, color:pColor };
+  if(pEditIndex>=0) dayPresets[pEditIndex]=data; else dayPresets.push(data);
+  savePresets();
+  pEditIndex=-1; $("pLabel").value=""; pStyle="color"; pColor=PALETTE[0].c;
+  buildPresetMgr();
+}
+function resetPresets(){
+  if(confirm("Restaurer les raccourcis par défaut ? Tes raccourcis personnalisés seront perdus.")){
+    dayPresets=DEFAULT_PRESETS.slice(); savePresets(); pEditIndex=-1; buildPresetMgr();
+  }
+}
+function closePresetMgr(){ closeOverlay("presetOverlay"); if($("markOverlay").classList.contains("show")) buildMarkUI(); render(); }
+
+/* =========================================================================
+   GESTION DES CATÉGORIES (nom + couleur, personnalisables)
+   ========================================================================= */
+function openCatMgr(){ buildCatMgr(); showOverlay("catOverlay"); }
+function buildCatMgr(){
+  const list=$("catList"); list.innerHTML="";
+  PALETTE.forEach((p,idx)=>{
+    const row=document.createElement("div"); row.className="preset-row";
+    const c=document.createElement("input"); c.type="color"; c.value=p.c; c.setAttribute("aria-label","Couleur");
+    c.oninput=()=>{ PALETTE[idx].c=c.value; savePalette(); };
+    const n=document.createElement("input"); n.type="text"; n.value=p.name;
+    n.onchange=()=>{ PALETTE[idx].name=n.value.trim()||p.name; savePalette(); };
+    const del=document.createElement("button"); del.innerHTML=ICON.trash; del.title="Supprimer"; del.setAttribute("aria-label","Supprimer");
+    del.onclick=()=>{
+      if(PALETTE.length<=1){ alert("Garde au moins une catégorie."); return; }
+      PALETTE.splice(idx,1); savePalette(); buildCatMgr();
+    };
+    row.append(c,n,del); list.appendChild(row);
+  });
+}
+function addCategory(){
+  const name=$("cName").value.trim();
+  if(!name){ $("cName").focus(); return; }
+  PALETTE.push({ name, c:$("cColor").value });
+  savePalette(); $("cName").value=""; buildCatMgr();
+}
+function resetCategories(){
+  if(confirm("Restaurer les 8 catégories par défaut ?")){
+    PALETTE=DEFAULT_PALETTE.map(p=>({...p})); savePalette(); buildCatMgr();
+  }
+}
+function closeCatMgr(){
+  closeOverlay("catOverlay");
+  if($("overlay").classList.contains("show")) buildColors();   // rafraîchit la modale tâche si ouverte
+  render();
+}
+
+/* =========================================================================
+   ÉVÉNEMENTS UI
+   ========================================================================= */
+$("prevBtn").onclick=()=>step(-1);
+$("nextBtn").onclick=()=>step(1);
+$("todayBtn").onclick=()=>{ cursor=new Date(); cursor.setHours(0,0,0,0); render(); };
+$("title").onclick=openPicker;
+$("fab").onclick=()=>openNew();
+$("markBtn").onclick=()=>{
+  if(view==="month"){ setMarkMode(!markMode); render(); }   // vue Mois : (dés)active la multi-sélection
+  else openMark(iso(cursor));                                // vue Jour/Semaine : marque le jour affiché
+};
+$("markApply").onclick=applyMarkSelection;
+$("markCancelSel").onclick=()=>{ setMarkMode(false); render(); };
+$("zoomOut").onclick=()=>setZoom(-1);
+$("zoomIn").onclick=()=>setZoom(1);
+$("views").onclick=e=>{ const b=e.target.closest("button"); if(!b)return; view=b.dataset.view; setActiveView(); render(); };
+
+$("markSave").onclick=saveMark;
+$("markClear").onclick=clearMark;
+$("markCancel").onclick=()=>closeOverlay("markOverlay");
+$("markOverlay").onclick=e=>{ if(e.target===$("markOverlay")) closeOverlay("markOverlay"); };
+
+$("openPresetMgr").onclick=openPresetMgr;
+$("pAdd").onclick=addOrUpdatePreset;
+$("pCancelEdit").onclick=cancelEditPreset;
+$("pReset").onclick=resetPresets;
+$("presetClose").onclick=closePresetMgr;
+$("presetOverlay").onclick=e=>{ if(e.target===$("presetOverlay")) closePresetMgr(); };
+$("pLabel").addEventListener("keydown",e=>{ if(e.key==="Enter") addOrUpdatePreset(); });
+
+$("fAllday").onchange=toggleTimeRow;
+$("saveBtn").onclick=saveEvent;
+$("delBtn").onclick=deleteEvent;
+$("cancelBtn").onclick=()=>closeOverlay("overlay");
+$("overlay").onclick=e=>{ if(e.target===$("overlay")) closeOverlay("overlay"); };
+
+$("weekStartSeg").onclick=e=>{ const b=e.target.closest("button"); if(b) setWeekStart(+b.dataset.ws); };
+$("holidaySeg").onclick=e=>{ const b=e.target.closest("button"); if(b) setHolidayZone(b.dataset.hz); };
+$("exportBtn").onclick=exportData;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=""; };
+$("pickerClose").onclick=()=>closeOverlay("pickerOverlay");
+
+$("searchBtn").onclick=openSearch;
+$("searchClose").onclick=()=>closeOverlay("searchOverlay");
+$("searchOverlay").onclick=e=>{ if(e.target===$("searchOverlay")) closeOverlay("searchOverlay"); };
+$("searchInput").addEventListener("input", runSearch);
+
+$("openCatMgr").onclick=openCatMgr;
+$("cAdd").onclick=addCategory;
+$("cReset").onclick=resetCategories;
+$("catClose").onclick=closeCatMgr;
+$("catOverlay").onclick=e=>{ if(e.target===$("catOverlay")) closeCatMgr(); };
+$("cName").addEventListener("keydown",e=>{ if(e.key==="Enter") addCategory(); });
+
+$("fRepeat").onchange=()=>{ $("repeatUntilField").style.display = $("fRepeat").value==="none" ? "none" : "block"; };
+$("fReminder").onchange=()=>{
+  if(+$("fReminder").value>=0 && "Notification" in window && Notification.permission==="default")
+    Notification.requestPermission();
+};
+$("pickerOverlay").onclick=e=>{ if(e.target===$("pickerOverlay")) closeOverlay("pickerOverlay"); };
+$("yearSelect").onchange=buildMonthPicker;
+$("yearUp").onclick=()=>{ const s=$("yearSelect"); s.value=clampYear(+s.value+1); buildMonthPicker(); };
+$("yearDown").onclick=()=>{ const s=$("yearSelect"); s.value=clampYear(+s.value-1); buildMonthPicker(); };
+
+// Entrée pour enregistrer dans le champ titre
+$("fTitle").addEventListener("keydown",e=>{ if(e.key==="Enter") saveEvent(); });
+
+// balayage gauche/droite pour naviguer
+let touchX=null, touchY=null;
+const mainEl=document.querySelector("main");
+mainEl.addEventListener("touchstart",e=>{ touchX=e.touches[0].clientX; touchY=e.touches[0].clientY; },{passive:true});
+mainEl.addEventListener("touchend",e=>{
+  if(touchX===null) return;
+  const dx=e.changedTouches[0].clientX-touchX, dy=e.changedTouches[0].clientY-touchY;
+  touchX=null; touchY=null;
+  if(markMode || taskDragJustEnded) return;     // sélection de jours ou déplacement de tâche en cours
+  if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.6){ step(dx<0?1:-1); }  // geste nettement horizontal
+});
+
+/* ---------- Raccourcis clavier (bureau) ---------- */
+document.addEventListener("keydown", e=>{
+  const anyOverlay=[...document.querySelectorAll(".overlay")].some(o=>o.classList.contains("show"));
+  if(e.key==="Escape"){
+    if(anyOverlay) document.querySelectorAll(".overlay.show").forEach(o=>o.classList.remove("show"));
+    else if(markMode){ setMarkMode(false); render(); }
+    return;
+  }
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(anyOverlay || tag==="input" || tag==="textarea" || tag==="select") return;
+  if(e.key==="ArrowLeft") step(-1);
+  else if(e.key==="ArrowRight") step(1);
+  else if(e.key==="t"||e.key==="T"){ cursor=new Date(); cursor.setHours(0,0,0,0); render(); }
+  else if(e.key==="/"){ e.preventDefault(); openSearch(); }
+  else if(e.key==="n"||e.key==="N") openNew();
+});
+
+/* ---------- Rappels : vérification toutes les 30 s ---------- */
+setInterval(checkReminders, 30000);
+checkReminders();
+
+// PWA : service worker « réseau d'abord » (installation + hors-ligne, toujours à jour en ligne).
+// Ne fonctionne qu'en contexte sécurisé : https, localhost ou 127.0.0.1.
+if("serviceWorker" in navigator &&
+   (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+/* ---------- Icônes des boutons fixes ---------- */
+$("logo").innerHTML=ICON.cal;
+$("prevBtn").innerHTML=ICON.chevL;
+$("nextBtn").innerHTML=ICON.chevR;
+$("markBtn").innerHTML=ICON.tag;
+$("searchBtn").innerHTML=ICON.search;
+$("fab").innerHTML=ICON.plus;
+$("delBtn").innerHTML=ICON.trash;
+
+/* ---------- Démarrage ---------- */
+applyZoom();
+render();
+</script>
+</body>
+</html>
